@@ -154,7 +154,17 @@ final class EventTapController: @unchecked Sendable {
     private var _enabled = true
     var enabled: Bool {
         get { locked { _enabled } }
-        set { locked { _enabled = newValue } }
+        set {
+            locked {
+                guard newValue != _enabled else { return }
+                _enabled = newValue
+                // Lúc tắt, phím đi thẳng vào app nên âm tiết nhớ từ trước không còn khớp
+                // màn hình (Smart Switch đổi trạng thái mà không có click / phím tắt nào).
+                resetSyllable()
+                emojiMatcher.reset()
+                expansionUndo.disarm()
+            }
+        }
     }
 
     /// Báo cho AppDelegate khi phím tắt bật/tắt bộ gõ -> cập nhật icon menu bar.
@@ -221,9 +231,17 @@ final class EventTapController: @unchecked Sendable {
         // (đọc trúng lúc đang ghi = crash hiếm), nên phải qua khoá.
         private let lock = NSLock()
         private var _bundleID: String?
+        private var _ownPanelHasKeyboard = false
         var bundleID: String? {
-            get { lock.lock(); defer { lock.unlock() }; return _bundleID }
-            set { lock.lock(); _bundleID = newValue; lock.unlock() }
+            get { lock.withLock { _ownPanelHasKeyboard ? Bundle.main.bundleIdentifier : _bundleID } }
+            set { lock.withLock { _bundleID = newValue } }
+        }
+        /// Panel của Bow Go đang giữ bàn phím mà KHÔNG kích hoạt Bow Go (overlay chụp màn
+        /// hình): macOS vẫn báo app cũ ở phía trước. Không tính thì đang ở máy ảo mà gõ chữ
+        /// chú thích sẽ theo luật của máy ảo — ra "tieengs".
+        var ownPanelHasKeyboard: Bool {
+            get { lock.withLock { _ownPanelHasKeyboard } }
+            set { lock.withLock { _ownPanelHasKeyboard = newValue } }
         }
     }
     /// Test đặt được app đang focus qua `frontAppBox.bundleID`.
@@ -242,17 +260,22 @@ final class EventTapController: @unchecked Sendable {
 
     private func isSpotlightVisible() -> Bool { spotlightFlag.get() }
 
-    /// Dò danh sách cửa sổ trên màn tìm cửa sổ do "Spotlight" sở hữu.
+    /// Cửa sổ này có phải Ô TÌM KIẾM Spotlight không? Icon Spotlight trên menu bar cũng
+    /// do "Spotlight" sở hữu và luôn hiện (macOS 14–15) — tính cả nó thì mọi app đều bị
+    /// coi là Spotlight và gõ qua Accessibility (chậm hơn nhiều).
+    static func isSpotlightPanel(owner: String?, layer: Int?) -> Bool {
+        owner == "Spotlight" && layer != Int(CGWindowLevelForKey(.statusWindow))
+    }
+
+    /// Dò danh sách cửa sổ trên màn tìm ô tìm kiếm Spotlight.
     private static func querySpotlightVisible() -> Bool {
         let opts: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
         guard let windows = CGWindowListCopyWindowInfo(opts, kCGNullWindowID) as? [[String: Any]]
         else { return false }
-        for w in windows {
-            if let owner = w[kCGWindowOwnerName as String] as? String, owner == "Spotlight" {
-                return true
-            }
+        return windows.contains {
+            isSpotlightPanel(owner: $0[kCGWindowOwnerName as String] as? String,
+                             layer: $0[kCGWindowLayer as String] as? Int)
         }
-        return false
     }
 
     /// App chỉ đọc MÃ PHÍM của sự kiện, bỏ qua chuỗi Unicode kèm theo — mọi ký tự ta
@@ -289,32 +312,33 @@ final class EventTapController: @unchecked Sendable {
         "com.vmware.horizon",          // VMware Horizon Client
     ]
 
+    private static let browserBundleIDs: Set<String> = [
+        "com.apple.Safari",
+        "com.apple.SafariTechnologyPreview",
+        "com.apple.Safari.WebApp",
+        "com.google.Chrome",
+        "com.brave.Browser",
+        "com.microsoft.edgemac",
+        "com.microsoft.edgemac.Dev",
+        "com.microsoft.edgemac.Beta",
+        "com.microsoft.Edge",
+        "com.microsoft.Edge.Dev",
+        "org.chromium.Chromium",
+        "com.vivaldi.Vivaldi",
+        "com.operasoftware.Opera",
+        "com.operasoftware.OperaGX",
+        "com.coccoc.browser",
+        "com.duckduckgo.macos.browser",
+        "org.mozilla.firefox",
+        "org.mozilla.firefoxdeveloperedition",
+        "org.mozilla.nightly",
+        "company.thebrowser.Browser",
+        "com.kagi.orion",
+        "com.kagi.orion.RC"
+    ]
+
     private func isBrowserApp(_ bundleID: String) -> Bool {
-        let browsers: Set<String> = [
-            "com.apple.Safari",
-            "com.apple.SafariTechnologyPreview",
-            "com.apple.Safari.WebApp",
-            "com.google.Chrome",
-            "com.brave.Browser",
-            "com.microsoft.edgemac",
-            "com.microsoft.edgemac.Dev",
-            "com.microsoft.edgemac.Beta",
-            "com.microsoft.Edge",
-            "com.microsoft.Edge.Dev",
-            "org.chromium.Chromium",
-            "com.vivaldi.Vivaldi",
-            "com.operasoftware.Opera",
-            "com.operasoftware.OperaGX",
-            "com.coccoc.browser",
-            "com.duckduckgo.macos.browser",
-            "org.mozilla.firefox",
-            "org.mozilla.firefoxdeveloperedition",
-            "org.mozilla.nightly",
-            "company.thebrowser.Browser",
-            "com.kagi.orion",
-            "com.kagi.orion.RC"
-        ]
-        if browsers.contains(bundleID) { return true }
+        if Self.browserBundleIDs.contains(bundleID) { return true }
         if bundleID.hasPrefix("com.google.Chrome.app.") || bundleID.hasPrefix("com.brave.Browser.app.") {
             return true
         }
@@ -325,21 +349,22 @@ final class EventTapController: @unchecked Sendable {
 
     /// Dò cây AX xem ô đang focus có phải thanh địa chỉ / ô tìm kiếm không.
     /// CHẠY TRÊN QUEUE NỀN (qua `BackgroundFlag`) — KHÔNG gọi từ callback tap.
-    private static func queryFocusedElementIsAddressBar() -> Bool {
+    /// Nil = app đích bận, không trả lời kịp -> giữ câu trả lời trước.
+    private static func queryFocusedElementIsAddressBar() -> Bool? {
         var isAddressBar = false
 
         let systemWide = AXUIElementCreateSystemWide()
         var focusedRef: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(systemWide, kAXFocusedUIElementAttribute as CFString, &focusedRef) == .success,
-              let focused = focusedRef else {
-            return false
+        let focusStatus = AXUIElementCopyAttributeValue(systemWide, kAXFocusedUIElementAttribute as CFString, &focusedRef)
+        guard focusStatus == .success, let focused = focusedRef else {
+            return focusStatus == .cannotComplete ? nil : false
         }
         let element = focused as! AXUIElement
 
         var roleRef: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &roleRef) == .success,
-              let role = roleRef as? String else {
-            return false
+        let roleStatus = AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &roleRef)
+        guard roleStatus == .success, let role = roleRef as? String else {
+            return roleStatus == .cannotComplete ? nil : false
         }
 
         // Dò ngược lên tối đa 12 cấp để tìm AXWebArea (vùng trang web)
@@ -348,11 +373,16 @@ final class EventTapController: @unchecked Sendable {
         for _ in 0..<12 {
             guard let curr = current else { break }
             var parentRef: CFTypeRef?
-            if AXUIElementCopyAttributeValue(curr, kAXParentAttribute as CFString, &parentRef) == .success,
-               let parent = parentRef {
+            let parentStatus = AXUIElementCopyAttributeValue(curr, kAXParentAttribute as CFString, &parentRef)
+            // Dò dở dang mà kết luận "không nằm trong trang web" là coi nhầm ô trong trang
+            // thành thanh địa chỉ.
+            if parentStatus == .cannotComplete { return nil }
+            if parentStatus == .success, let parent = parentRef {
                 let parentElement = parent as! AXUIElement
                 var pRoleRef: CFTypeRef?
-                if AXUIElementCopyAttributeValue(parentElement, kAXRoleAttribute as CFString, &pRoleRef) == .success,
+                let pRoleStatus = AXUIElementCopyAttributeValue(parentElement, kAXRoleAttribute as CFString, &pRoleRef)
+                if pRoleStatus == .cannotComplete { return nil }
+                if pRoleStatus == .success,
                    let pRole = pRoleRef as? String,
                    pRole == "AXWebArea" {
                     foundWebArea = true
@@ -643,6 +673,7 @@ final class EventTapController: @unchecked Sendable {
         guard let tap = locked({ self.tap }) else { return }
         if !CGEvent.tapIsEnabled(tap: tap) {
             bowLog("[Tap] Tap bị tắt — bật lại.")
+            locked { forgetTypingAfterMissedKeys() }
             CGEvent.tapEnable(tap: tap, enable: true)
         }
     }
@@ -787,6 +818,18 @@ final class EventTapController: @unchecked Sendable {
         committedLength = 0
         wordRawKeys.removeAll()
         currentDisplay = ""
+    }
+
+    /// Tap vừa bị macOS tắt: phím gõ trong lúc đó đi thẳng vào app mà ta không thấy, nên
+    /// âm tiết đang nhớ không còn khớp màn hình — giữ lại thì phím kế tiếp gửi Backspace
+    /// theo trí nhớ cũ và xoá nhầm chữ. Modifier cũng có thể đã nhả mà ta không biết.
+    private func forgetTypingAfterMissedKeys() {
+        resetSyllable()
+        emojiMatcher.reset()
+        expansionUndo.disarm()
+        bothDown = false
+        cancelShortcut = false
+        lastModifiers = []
     }
 
     // MARK: - Thu phím tắt trong app Cài đặt
@@ -992,6 +1035,21 @@ final class EventTapController: @unchecked Sendable {
         pendingOutput = (backspaces, text, eraseStrategy())
     }
 
+    /// Đổi chữ đang hiện `old` (con trỏ ở cuối) thành `new`, chỉ xoá/gõ PHẦN KHÁC
+    /// (xem `TextDiff`). Vẫn toàn sự kiện do ta post, đúng thứ tự.
+    private func queueReplacement(of old: String, with new: String) {
+        let erase = eraseStrategy()
+        // Spotlight / Raycast sửa chữ bằng cách ghi thẳng giá trị ô qua Accessibility. Trộn
+        // với ký tự gửi bằng sự kiện phím thì lúc ghi, ô có thể CHƯA nhận ký tự vừa gửi ->
+        // ghi đè mất chữ. Ở đó giữ một đường duy nhất: thay cả âm tiết.
+        if erase == .selectionReplacement {
+            pendingOutput = (old.count, new, erase)
+            return
+        }
+        let change = TextDiff.tailReplacement(from: old, to: new)
+        pendingOutput = (change.deleteCount, change.insert, erase)
+    }
+
     private func handle(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         // Callback chạy trên THREAD TAP; cấu hình/menu tới từ main -> khoá trạng thái.
         // Nhưng POST nằm NGOÀI khoá: đường AX (Spotlight/Raycast) có thể chặn tới vài
@@ -1017,6 +1075,8 @@ final class EventTapController: @unchecked Sendable {
 
         // PHỤC HỒI: macOS tự tắt tap -> bật lại ngay.
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            bowLog("[Tap] macOS tắt tap (\(type == .tapDisabledByTimeout ? "quá hạn" : "người dùng")) — bật lại.")
+            forgetTypingAfterMissedKeys()
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return Unmanaged.passUnretained(event)
         }
@@ -1205,15 +1265,14 @@ final class EventTapController: @unchecked Sendable {
                 // Engine đã dựng lại âm tiết (lùi tới khi hiển thị bớt 1 ký tự).
                 // KHÔNG để phím Backspace gốc đi qua rồi giả định nó xoá đúng 1 ký tự:
                 // engine có thể vừa nhảy nhiều hơn 1 ký tự hiển thị (ư=u+w, â=a+a...),
-                // nên ta NUỐT phím gốc và TỰ đồng bộ — xoá `committedLength` ký tự cũ,
-                // gõ lại `rebuilt`. Nhờ vậy màn hình luôn khớp engine -> hết nuốt chữ
+                // nên ta NUỐT phím gốc và TỰ đồng bộ chữ đang hiện thành `rebuilt`. Nhờ vậy màn hình luôn khớp engine -> hết nuốt chữ
                 // khi gõ sai, xoá đi rồi gõ lại. `wordRawKeys` không còn khớp phần đã
                 // xoá nên bỏ luôn (macro/khôi-phục-tiếng-Anh tính lại từ phím kế tiếp).
-                let backspaces = committedLength
+                let shown = currentDisplay
                 committedLength = rebuilt.count
                 currentDisplay = rebuilt
                 wordRawKeys.removeAll()
-                queueOutput(backspaces: backspaces, text: rebuilt)
+                queueReplacement(of: shown, with: rebuilt)
                 return nil  // nuốt phím Backspace gốc (ta đã tự đồng bộ màn hình)
             }
             // Engine rỗng -> Backspace bình thường (để phím gốc xoá 1 ký tự).
@@ -1234,7 +1293,7 @@ final class EventTapController: @unchecked Sendable {
                 || keyCode == KeyCodeMap.return || keyCode == KeyCodeMap.tab
             if macroBreak, let store = macroStore, !wordRawKeys.isEmpty,
                let content = store.expand(keyword: String(wordRawKeys)) {
-                let backspaces = committedLength      // xoá từ khoá đã hiển thị
+                let shown = currentDisplay            // từ khoá đang hiển thị
                 let breakChar = KeyCodeMap.wordBreakCharacter(for: keyCode)
                 // THỐNG KÊ: ký tự tiết kiệm = độ dài nội dung - độ dài từ khoá.
                 StatsTracker.shared.recordCharsSaved(content.count - wordRawKeys.count)
@@ -1245,7 +1304,7 @@ final class EventTapController: @unchecked Sendable {
                 armUndo(shown: content + String(breakChar),
                         original: rawKeys + String(breakChar))
                 // Xoá từ khoá, gõ nội dung macro, rồi gõ chính phím ngắt từ.
-                queueOutput(backspaces: backspaces, text: content + String(breakChar))
+                queueReplacement(of: shown, with: content + String(breakChar))
                 return nil  // nuốt phím ngắt gốc (ta đã tự gõ nó)
             }
 
@@ -1254,14 +1313,13 @@ final class EventTapController: @unchecked Sendable {
             if autoRestoreEnglish, !wordRawKeys.isEmpty,
                let raw = VietEngine.englishRestoreKeys(
                    rawKeys: String(wordRawKeys), display: currentDisplay) {
-                let backspaces = committedLength
                 let breakChar = KeyCodeMap.wordBreakCharacter(for: keyCode)
                 let vietDisplay = currentDisplay
                 resetSyllable()
                 // UNDO: khôi phục về bản tiếng Việt vừa bị đổi thành phím thô.
                 armUndo(shown: raw + String(breakChar),
                         original: vietDisplay + String(breakChar))
-                queueOutput(backspaces: backspaces, text: raw + String(breakChar))
+                queueReplacement(of: vietDisplay, with: raw + String(breakChar))
                 return nil  // nuốt phím ngắt gốc (ta đã tự gõ nó kèm từ khôi phục)
             }
 
@@ -1270,14 +1328,13 @@ final class EventTapController: @unchecked Sendable {
             // Chạy SAU khôi-phục-tiếng-Anh để không tranh chỗ với từ tiếng Anh.
             if autoCorrect, !currentDisplay.isEmpty,
                let result = AutoCorrect.correctWord(currentDisplay, dictionary: autoCorrectDict) {
-                let backspaces = committedLength
                 let breakChar = KeyCodeMap.wordBreakCharacter(for: keyCode)
                 let beforeCorrect = currentDisplay
                 resetSyllable()
                 // UNDO: khôi phục về từ TRƯỚC khi tự-sửa (vd "giừo" thay vì "giờ").
                 armUndo(shown: result.corrected + String(breakChar),
                         original: beforeCorrect + String(breakChar))
-                queueOutput(backspaces: backspaces, text: result.corrected + String(breakChar))
+                queueReplacement(of: beforeCorrect, with: result.corrected + String(breakChar))
                 return nil  // nuốt phím ngắt gốc (ta đã tự gõ từ đúng kèm ký tự ngắt)
             }
 
@@ -1356,7 +1413,7 @@ final class EventTapController: @unchecked Sendable {
         //
         // (Việc chống GÕ ĐÔI ở URL bar/Spotlight đã do POST ĐỒNG BỘ QUA PROXY xử lý —
         // xem KeyOutput.replace — chứ KHÔNG phải nhờ nhánh "đi qua tự nhiên".)
-        let backspaces = committedLength
+        let shown = currentDisplay
         committedLength = rendered.count
         currentDisplay = rendered
 
@@ -1364,11 +1421,11 @@ final class EventTapController: @unchecked Sendable {
         // (không biến đổi tiếng Việt). Nếu Telex vừa biến đổi (vd 'oo'->'ô', 'dd'->'đ')
         // thì buffer không còn khớp màn hình -> matcher tự huỷ, tránh xoá nhầm khi bung.
         if emojiShortcutsEnabled {
-            let renderedSelf = (rendered.count == backspaces + 1) && (rendered.last == ch)
+            let renderedSelf = (rendered.count == shown.count + 1) && (rendered.last == ch)
             emojiMatcher.onCharacter(ch, renderedSelf: renderedSelf)
         }
 
-        queueOutput(backspaces: backspaces, text: rendered)
+        queueReplacement(of: shown, with: rendered)
         // Trả nil = "nuốt" phím gốc, không cho hệ thống nhận ký tự thô.
         return nil
     }
@@ -1436,12 +1493,13 @@ final class BackgroundFlag: @unchecked Sendable {
 
     private let lock = NSLock()
     private let ttl: CFTimeInterval
-    private let compute: @Sendable () -> Bool
+    private let compute: @Sendable () -> Bool?
     private var value = false
     private var checkedAt: CFTimeInterval = -.greatestFiniteMagnitude
     private var refreshing = false
 
-    init(ttl: CFTimeInterval, initial: Bool = false, compute: @escaping @Sendable () -> Bool) {
+    /// `compute` trả nil = lần này không dò được -> giữ giá trị trước.
+    init(ttl: CFTimeInterval, initial: Bool = false, compute: @escaping @Sendable () -> Bool?) {
         self.ttl = ttl
         self.value = initial
         self.compute = compute
@@ -1480,7 +1538,7 @@ final class BackgroundFlag: @unchecked Sendable {
         queue.asyncAfter(deadline: .now() + delay) { [self] in
             let v = compute()
             lock.lock()
-            value = v
+            if let v { value = v }
             checkedAt = CACurrentMediaTime()
             let again = rerunDelay
             rerunDelay = nil

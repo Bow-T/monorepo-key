@@ -511,11 +511,9 @@ struct ClipboardItemRow: View {
         HStack(spacing: 11) {
             // Icon vuông: thumbnail ảnh hoặc khối chữ.
             ZStack {
-                if entry.isImage, let path = entry.imagePath,
-                   let nsImage = NSImage(contentsOfFile: path) {
-                    Image(nsImage: nsImage)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
+                if let path = entry.imagePath {
+                    ClipboardThumbnail(path: path, placeholder: tokens.inset)
+                        .id(path)   // hàng dùng lại theo vị trí -> đổi mục thì bỏ ảnh cũ
                         .frame(width: 28, height: 28)
                         .clipped()
                         .overlay(Rectangle().strokeBorder(tokens.outline, lineWidth: 2))

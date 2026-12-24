@@ -106,7 +106,11 @@ struct ScreenshotOverlayView: View {
                 sizeLabel(sel)
             }
 
-            annotationCanvas
+            // Canvas toàn màn hình vẽ lại ở MỖI bước kéo chuột -> chưa có nét nào thì
+            // đừng dựng (lúc kéo chọn vùng là lúc cần mượt nhất).
+            if !annotations.isEmpty || draft != nil {
+                annotationCanvas
+            }
 
             if let p = textDraft {
                 textEditor(at: p)
@@ -192,14 +196,29 @@ struct ScreenshotOverlayView: View {
             }
     }
 
-    /// Làm mờ phần NGOÀI vùng chọn (fill even-odd để "đục lỗ" vùng chọn).
+    /// Làm mờ phần NGOÀI vùng chọn bằng các ô chữ nhật phẳng: GPU chỉ việc đổi khung,
+    /// không phải tô lại một Path cỡ cả màn hình ở mỗi bước kéo chuột.
     private var dimming: some View {
-        Path { p in
-            p.addRect(CGRect(origin: .zero, size: viewSize))
-            if let sel = selection { p.addRect(sel) }
+        ForEach(Array(Self.dimmingRects(around: selection, in: viewSize).enumerated()), id: \.offset) { _, r in
+            Color.black.opacity(0.45)
+                .frame(width: r.width, height: r.height)
+                .offset(x: r.minX, y: r.minY)
         }
-        .fill(Color.black.opacity(0.45), style: FillStyle(eoFill: true))
         .allowsHitTesting(false)
+    }
+
+    /// Bốn dải trên / dưới / trái / phải bao quanh `selection`, không chồng nhau (chồng là
+    /// tối gấp đôi). Chưa chọn thì dải trên phủ kín.
+    nonisolated static func dimmingRects(around selection: CGRect?, in size: CGSize) -> [CGRect] {
+        let full = CGRect(origin: .zero, size: size)
+        let sel = (selection ?? CGRect(x: 0, y: size.height, width: 0, height: 0)).intersection(full)
+        guard !sel.isNull else { return [full, .zero, .zero, .zero] }
+        return [
+            CGRect(x: 0, y: 0, width: size.width, height: sel.minY),
+            CGRect(x: 0, y: sel.maxY, width: size.width, height: size.height - sel.maxY),
+            CGRect(x: 0, y: sel.minY, width: sel.minX, height: sel.height),
+            CGRect(x: sel.maxX, y: sel.minY, width: size.width - sel.maxX, height: sel.height),
+        ]
     }
 
     private func selectionBorder(_ sel: CGRect) -> some View {

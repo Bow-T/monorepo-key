@@ -162,6 +162,8 @@ enum TextTransformService {
             return .unavailable
         }
         let element = focused as! AXUIElement
+        // Đoạn dài ghi đè lâu hơn trần chung; bỏ giữa chừng thì báo hỏng oan.
+        AXUIElementSetMessagingTimeout(element, 1.0)
 
         var selectedRef: CFTypeRef?
         guard AXUIElementCopyAttributeValue(
