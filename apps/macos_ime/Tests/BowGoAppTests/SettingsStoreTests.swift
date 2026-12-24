@@ -52,14 +52,13 @@ struct SettingsStoreTests {
         store.startWatching()
         defer { store.stopWatching() }
 
-        // Bộ gõ tự ghi (⌃⇧) hai lần — mỗi lần thay inode.
+        // Bộ gõ tự ghi (⌃⇧) hai lần — mỗi lần thay inode. Bộ gõ đã ở đúng trạng thái đó
+        // rồi: báo ngược lại chỉ làm nó dựng lại engine và quên chữ đang gõ dở.
         store.writeEnabled(false)
-        try await waitUntil { received.enabled.last == false }
-        #expect(received.enabled.last == false)
-
+        try await Task.sleep(for: .milliseconds(200))
         store.writeEnabled(true)
-        try await waitUntil { received.enabled.last == true }
-        #expect(received.enabled.last == true)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(received.enabled.isEmpty, "lần tự ghi không được dội lại thành 'cấu hình mới từ UI'")
 
         // App Cài đặt ghi kiểu Flutter: file tạm rồi rename đè.
         let tmp = dir.appendingPathComponent("settings.json.tmp")
@@ -68,6 +67,27 @@ struct SettingsStoreTests {
         try await waitUntil { received.enabled.last == false }
         #expect(received.enabled.last == false, "watcher phải còn sống sau 3 lần thay inode")
         #expect(store.isWatching)
+    }
+
+    @Test("app Cài đặt ghi rồi bộ gõ ghi đè ngay: thay đổi của app Cài đặt vẫn được áp")
+    func uiChangeSurvivesOwnWriteInSameTurn() async throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("settings.json")
+        try Data(#"{"enabled": true, "aiEnabled": false}"#.utf8).write(to: url)
+
+        let store = SettingsStore(fileURL: url)
+        var last: BowConfig?
+        store.onChange = { last = $0 }
+        store.startWatching()
+        defer { store.stopWatching() }
+
+        // Watcher chưa kịp chạy (cùng một lượt main) thì người dùng bấm ⌃⇧.
+        try Data(#"{"enabled": true, "aiEnabled": true}"#.utf8).write(to: url, options: .atomic)
+        store.writeEnabled(false)
+        try await waitUntil { last != nil }
+        #expect(last?.aiEnabled == true)
+        #expect(last?.enabled == false)
     }
 
     @Test("file hỏng: cất sang .bak rồi ghi file mới (không bỏ qua mãi)")

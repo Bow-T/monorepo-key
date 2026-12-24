@@ -168,6 +168,14 @@ enum KeyOutput {
         case selectionReplacement
     }
 
+    /// Trần chờ Accessibility cho CẢ tiến trình (giây) — đặt một lần lúc khởi động.
+    /// Mặc định của macOS là 6 giây: app đích treo là main thread (đếm chữ, biến đổi
+    /// chữ…) đứng hình theo, còn trên thread tap thì mọi phím bị giữ tới khi macOS tắt
+    /// luôn tap. Hết giờ thì mọi nơi gọi đều có đường dự phòng (⌘C, Backspace).
+    static func limitAccessibilityWait(to seconds: Float = 0.25) {
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), seconds)
+    }
+
     /// Sử dụng Accessibility API (AXUIElement) để trực tiếp thay thế nội dung trong ô nhập liệu đang focus.
     /// Trả về true nếu thành công, false nếu thất bại (không có quyền AX hoặc không hỗ trợ).
     static func replaceFocusedTextViaAX(backspaces: Int, insertText: String) -> Bool {
@@ -178,6 +186,8 @@ enum KeyOutput {
             return false
         }
         let element = focused as! AXUIElement
+        // Hàm này chạy trên thread tap: vài lượt hỏi cộng lại phải dưới ngưỡng macOS tắt tap.
+        AXUIElementSetMessagingTimeout(element, 0.1)
 
         // Đọc giá trị hiện tại
         var valueRef: CFTypeRef?
@@ -236,8 +246,11 @@ enum KeyOutput {
         let newValue = valueNSString.replacingCharacters(in: NSRange(location: start, length: len), with: insertText)
 
         // Ghi giá trị mới
-        guard AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString, newValue as CFTypeRef) == .success else {
-            return false
+        switch AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString, newValue as CFTypeRef) {
+        case .success: break
+        // Hết giờ chờ trả lời nhưng lệnh ĐÃ tới app: gõ thêm lần nữa là ra chữ đôi.
+        case .cannotComplete: return true
+        default: return false
         }
 
         // Cập nhật vị trí con trỏ
@@ -271,7 +284,8 @@ enum KeyOutput {
         case .breakAutocompleteHighlight where backspaces > 0:
             sendEmptyCharacter(proxy: proxy)                // phá highlight autocomplete
             sendBackspaces(backspaces + 1, proxy: proxy)    // +1 để xoá ký tự rỗng
-        case .selectionReplacement where backspaces > 0:
+        // Chỉ xoá, không gõ gì: bôi đen mà không có chữ ghi đè thì ký tự còn nguyên.
+        case .selectionReplacement where backspaces > 0 && !text.isEmpty:
             sendShiftLeftArrow(backspaces, proxy: proxy)    // bôi đen -> chuỗi mới ghi đè
         default:
             sendBackspaces(backspaces, proxy: proxy)

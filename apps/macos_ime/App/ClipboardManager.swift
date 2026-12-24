@@ -49,18 +49,21 @@ final class ClipboardManager {
     static let shared = ClipboardManager()
 
     private var timer: Timer?
-    private var lastChangeCount = NSPasteboard.general.changeCount
+    private var lastChangeCount: Int
     private(set) var history: [ClipboardEntry] = []
 
     var limit = 40
     var enabled = true
 
-    private var bowGoDir: URL {
+    private static var defaultDirectory: URL {
         let appSupport = FileManager.default.urls(
             for: .applicationSupportDirectory, in: .userDomainMask
         ).first!
         return appSupport.appendingPathComponent("BowGo", isDirectory: true)
     }
+
+    private let bowGoDir: URL
+    private let watched: NSPasteboard
 
     private var historyFileURL: URL {
         bowGoDir.appendingPathComponent("clipboard_history.json")
@@ -71,7 +74,11 @@ final class ClipboardManager {
         bowGoDir.appendingPathComponent("clipboard_images", isDirectory: true)
     }
 
-    private init() {
+    /// Test truyền thư mục tạm + pasteboard riêng để không đụng lịch sử thật.
+    init(directory: URL = ClipboardManager.defaultDirectory, pasteboard: NSPasteboard = .general) {
+        bowGoDir = directory
+        watched = pasteboard
+        lastChangeCount = pasteboard.changeCount
         loadHistory()
     }
 
@@ -157,7 +164,7 @@ final class ClipboardManager {
 
     func checkClipboard() {
         guard enabled, !readingSelection else { return }
-        let pasteboard = NSPasteboard.general
+        let pasteboard = watched
         guard pasteboard.changeCount != lastChangeCount else { return }
         lastChangeCount = pasteboard.changeCount
 
@@ -206,26 +213,14 @@ final class ClipboardManager {
         }
 
         // 4. Không có text -> thử đọc ẢNH (chụp màn hình / copy ảnh).
-        if let imageData = readImageData(from: pasteboard) {
-            addImageEntry(imageData, appName: appName)
-        }
-    }
-
-    /// Lấy dữ liệu ảnh PNG từ pasteboard. Trả về data PNG đã chuẩn hoá, hoặc nil.
-    private func readImageData(from pasteboard: NSPasteboard) -> Data? {
         // Ưu tiên PNG, sau đó TIFF (định dạng chụp màn hình macOS hay dùng).
-        let pngType = NSPasteboard.PasteboardType.png
-        let tiffType = NSPasteboard.PasteboardType.tiff
-
-        if let png = pasteboard.data(forType: pngType) {
-            return png
+        if let png = pasteboard.data(forType: .png) {
+            addImage(appName: appName) { png }
+        } else if let tiff = pasteboard.data(forType: .tiff) {
+            addImage(appName: appName) {
+                NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
+            }
         }
-        if let tiff = pasteboard.data(forType: tiffType),
-           let rep = NSBitmapImageRep(data: tiff),
-           let png = rep.representation(using: .png, properties: [:]) {
-            return png
-        }
-        return nil
     }
 
     private func addEntry(_ text: String, appName: String) {
@@ -240,37 +235,67 @@ final class ClipboardManager {
         saveHistory()
     }
 
-    /// Lưu ảnh ra file PNG rồi thêm một mục ảnh vào đầu lịch sử.
-    private func addImageEntry(_ pngData: Data, appName: String) {
-        // Ảnh đã có (dán lại sticker, chọn lại từ lịch sử…) -> đẩy mục cũ lên đầu thay
-        // vì thêm một bản PNG nữa. So kích thước file trước để khỏi đọc mọi ảnh.
-        if let index = history.firstIndex(where: { entry in
-            guard let path = entry.imagePath,
-                  let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int,
-                  size == pngData.count else { return false }
-            return FileManager.default.contents(atPath: path) == pngData
-        }) {
-            history.insert(history.remove(at: index), at: 0)
-            saveHistory()
-            return
-        }
+    /// Lượt lưu ảnh đang chạy — lượt sau chờ lượt trước để so trùng đúng.
+    private(set) var imageTask: Task<Void, Never>?
+    /// Tăng khi xoá hết lịch sử: ảnh đang xử lý dở lúc đó không được chui lại vào.
+    private var historyGeneration = 0
 
-        let id = UUID()
+    /// Lưu ảnh ra file PNG rồi thêm một mục ảnh vào đầu lịch sử. Đổi TIFF -> PNG, so
+    /// trùng và ghi đĩa chạy NGOÀI main: ảnh chụp cỡ Retina mất cỡ 0,1 giây, làm trên
+    /// main là menu, cửa sổ và toast khựng đúng lúc vừa bấm COPY.
+    private func addImage(appName: String, png: @escaping @Sendable () -> Data?) {
+        let previous = imageTask
+        let generation = historyGeneration
         let dir = imagesDir
-        if !FileManager.default.fileExists(atPath: dir.path) {
-            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let copiedAt = Date()
+        imageTask = Task { [weak self] in
+            await previous?.value
+            guard let known = self?.history.compactMap(\.imagePath) else { return }
+            let stored = await Task.detached(priority: .utility) {
+                png().flatMap { Self.storeImage($0, in: dir, known: known) }
+            }.value
+            guard let self, let stored else { return }
+            guard generation == self.historyGeneration, self.enabled else {
+                if stored.isNew { try? FileManager.default.removeItem(atPath: stored.path) }
+                return
+            }
+            let entry: ClipboardEntry
+            if let index = self.history.firstIndex(where: { $0.imagePath == stored.path }) {
+                entry = self.history.remove(at: index)
+            } else if stored.isNew {
+                // text dùng làm nhãn hiển thị/tìm kiếm cho mục ảnh.
+                entry = ClipboardEntry(
+                    id: stored.id, text: "[Hình ảnh]", appName: appName,
+                    timestamp: copiedAt, imagePath: stored.path
+                )
+            } else {
+                return   // ảnh trùng vừa bị xoá khỏi lịch sử
+            }
+            // Mục copy SAU ảnh này (trong lúc nó còn xử lý) phải nằm trên nó.
+            let newer = self.history.prefix { $0.timestamp > copiedAt }.count
+            self.history.insert(entry, at: newer)
+            self.enforceLimit()
+            self.saveHistory()
         }
-        let fileURL = dir.appendingPathComponent("\(id.uuidString).png")
-        guard (try? pngData.write(to: fileURL, options: .atomic)) != nil else { return }
+    }
 
-        // text dùng làm nhãn hiển thị/tìm kiếm cho mục ảnh.
-        let entry = ClipboardEntry(
-            id: id, text: "[Hình ảnh]", appName: appName,
-            timestamp: Date(), imagePath: fileURL.path
-        )
-        history.insert(entry, at: 0)
-        enforceLimit()
-        saveHistory()
+    /// Ghi `png` thành file mới, hoặc trả về ảnh đã có y hệt (dán lại sticker, chọn lại từ
+    /// lịch sử…) để đẩy mục cũ lên đầu thay vì thêm một bản nữa.
+    private nonisolated static func storeImage(
+        _ png: Data, in dir: URL, known: [String]
+    ) -> (id: UUID, path: String, isNew: Bool)? {
+        let id = UUID()
+        // So kích thước file trước để khỏi đọc mọi ảnh.
+        if let same = known.first(where: { path in
+            let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int
+            return size == png.count && FileManager.default.contents(atPath: path) == png
+        }) {
+            return (id, same, false)
+        }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let fileURL = dir.appendingPathComponent("\(id.uuidString).png")
+        guard (try? png.write(to: fileURL, options: .atomic)) != nil else { return nil }
+        return (id, fileURL.path, true)
     }
 
     /// Cắt lịch sử về `limit`, xoá kèm file ảnh của các mục bị loại.
@@ -288,6 +313,7 @@ final class ClipboardManager {
     }
 
     func clearHistory() {
+        historyGeneration += 1
         for entry in history { deleteImageFile(for: entry) }
         history.removeAll()
         saveHistory()

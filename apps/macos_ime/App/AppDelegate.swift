@@ -22,6 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let smartSwitch = SmartSwitch()
     private let screenshotController = ScreenshotController()
     private var statusItem: NSStatusItem?
+    /// Trạng thái icon menu bar đang vẽ (nil = chưa vẽ lần nào).
+    private var shownMenuState: Bool?
     private var healthCheckTimer: Timer?
     /// Đếm nhịp health check (1 nhịp = 1 giây) — việc nặng chỉ chạy mỗi 5 nhịp.
     private var healthTick = 0
@@ -36,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.shared = self
         Self.registerPixelFonts()
+        KeyOutput.limitAccessibilityWait()
         StatsTracker.shared.load()   // đọc thống kê gõ tích luỹ (nếu có)
         setupMenuBar()
         setupSmartSwitch()
@@ -58,10 +61,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Mục "Chụp màn hình"/"Trợ lý AI" ẩn/hiện được quyết định khi DỰNG menu
             // (đọc screenshotEnabled/aiEnabled tươi) — xem showMenuBarMenu.
             applyAIConfig(cfg)
+            if cfg.screenshotEnabled { screenshotController.prewarm() }
         }
         updateMenuTitle()
+        screenshotController.onOverlayVisible = { [weak self] visible in
+            self?.tapController.frontAppBox.ownPanelHasKeyboard = visible
+        }
         settingsStore.onChange = { [weak self] cfg in
             guard let self else { return }
+            if cfg.screenshotEnabled { self.screenshotController.prewarm() }
             self.tapController.apply(config: cfg)
             LoginItem.sync(desired: cfg.launchAtLogin)
             self.smartSwitch.apply(isOn: cfg.smartSwitch, perApp: cfg.perApp)
@@ -366,7 +374,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// thái tươi (xem showMenuBarMenu).
     private func updateMenuTitle() {
         let on = tapController.enabled && Permissions.ready()
-        guard let button = statusItem?.button else { return }
+        // Gọi mỗi 5 giây: không đổi thì đừng dựng lại icon.
+        guard on != shownMenuState, let button = statusItem?.button else { return }
+        shownMenuState = on
         button.image = Self.menuBarIcon(vietnamese: on)
         button.appearsDisabled = false
     }

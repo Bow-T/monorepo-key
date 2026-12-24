@@ -106,6 +106,7 @@ final class LiveTextWindow: NSPanel {
         contentView = host
 
         isFloatingPanel = true
+        hidesOnDeactivate = false   // mở từ overlay chụp: Bow Go có thể chưa kịp active
         level = .floating
         backgroundColor = .clear
         isOpaque = false

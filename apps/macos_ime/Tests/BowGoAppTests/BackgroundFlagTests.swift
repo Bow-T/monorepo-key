@@ -66,4 +66,17 @@ struct BackgroundFlagTests {
         try await waitUntil { flag.get() }
         #expect(flag.get() == true, "lượt làm mới thứ hai bị bỏ thì cờ kẹt ở false (TTL 100s)")
     }
+
+    @Test("lần dò không trả lời được (app đích bận): giữ giá trị trước")
+    func unknownKeepsPreviousValue() async throws {
+        let calls = Answer()
+        let flag = BackgroundFlag(ttl: 0, initial: true) {
+            calls.value = true
+            return nil
+        }
+        _ = flag.get()
+        try await waitUntil { calls.value }
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(flag.get())
+    }
 }

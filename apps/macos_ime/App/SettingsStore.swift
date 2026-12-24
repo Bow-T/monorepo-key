@@ -247,6 +247,11 @@ final class SettingsStore {
 
     private var source: DispatchSourceFileSystemObject?
 
+    /// Nội dung file mà bộ gõ ĐÃ biết (đã áp, hoặc do chính nó ghi). Watcher so với nó
+    /// để không dội lần tự ghi thành "cấu hình mới": dội lại là dựng lại engine — mất chữ
+    /// đang gõ dở — và bấm ⌃⇧ hai lần nhanh thì lần ghi đầu dội về đảo ngược lần sau.
+    private var lastSeen: Data?
+
     /// Đang theo dõi file chưa — false khi lúc mở file chưa tồn tại (lần chạy đầu),
     /// health check dựa vào đây để thử lại.
     var isWatching: Bool { source != nil }
@@ -265,7 +270,8 @@ final class SettingsStore {
     private func update(_ mutate: (inout [String: Any]) -> Bool) {
         let url = fileURL
         var obj: [String: Any] = [:]
-        if let data = try? Data(contentsOf: url) {
+        let onDisk = try? Data(contentsOf: url)
+        if let data = onDisk {
             if let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                 obj = parsed
             } else {
@@ -287,7 +293,10 @@ final class SettingsStore {
         guard let out = try? JSONSerialization.data(
             withJSONObject: obj, options: [.prettyPrinted, .sortedKeys]
         ) else { return }
-        try? out.write(to: url, options: .atomic)
+        guard (try? out.write(to: url, options: .atomic)) != nil else { return }
+        // Trên đĩa có thay đổi của app Cài đặt mà watcher chưa kịp báo thì KHÔNG đánh dấu
+        // đã biết — bản vừa ghi mang theo thay đổi đó, watcher còn phải áp nó.
+        if onDisk == lastSeen { lastSeen = out }
     }
 
     /// Cập nhật cờ `enabled` trong file (khi bật/tắt qua phím tắt/menu) để app UI
@@ -392,6 +401,7 @@ final class SettingsStore {
         // Mở để theo dõi. Nếu file chưa tồn tại thì chờ — sẽ thử lại khi áp dụng.
         let watchedFD = open(url.path, O_EVTONLY)
         guard watchedFD >= 0 else { return }
+        if lastSeen == nil { lastSeen = try? Data(contentsOf: url) }
 
         let src = DispatchSource.makeFileSystemObjectSource(
             fileDescriptor: watchedFD,
@@ -406,9 +416,10 @@ final class SettingsStore {
             if flags.contains(.delete) || flags.contains(.rename) {
                 self.startWatching()
             }
-            if let cfg = self.read() {
-                self.onChange?(cfg)
-            }
+            guard let data = try? Data(contentsOf: self.fileURL), data != self.lastSeen,
+                  let cfg = BowConfig.decode(data) else { return }
+            self.lastSeen = data
+            self.onChange?(cfg)
         }
         // Đóng ĐÚNG fd của source này. Cancel handler chạy bất đồng bộ, lúc đó
         // fd đọc qua `self` đã là fd mới của lần startWatching() kế tiếp — đóng nhầm nó thì

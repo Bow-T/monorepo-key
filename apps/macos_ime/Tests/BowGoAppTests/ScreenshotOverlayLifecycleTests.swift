@@ -58,8 +58,10 @@ final class ScreenshotOverlayLifecycleTests: XCTestCase {
         }
     }
 
-    private func makeController(gate: Gate? = nil) -> ScreenshotController {
+    /// `repress` = 0 để `cleanUp` huỷ được ngay; ca bấm dồn truyền thời hạn thật.
+    private func makeController(gate: Gate? = nil, repress: TimeInterval = 0) -> ScreenshotController {
         ScreenshotController(
+            repressGrace: repress,
             capture: { _, _, _ in
                 while let gate, !gate.isOpen { try await Task.sleep(for: .milliseconds(10)) }
                 return solidImage()
@@ -108,6 +110,51 @@ final class ScreenshotOverlayLifecycleTests: XCTestCase {
 
         XCTAssertEqual(overlays.filter { $0.isVisible }.count, 1, "overlay cũ mồ côi hiện cùng overlay mới")
         XCTAssertFalse(overlays.contains { $0 === old && $0.isVisible }, "đang hiện lại CHÍNH overlay cũ (ảnh cũ)")
+    }
+
+    /// Bấm phím tắt dồn vì tưởng chưa ăn: lần bấm rơi NGAY sau lúc overlay vừa hiện từng
+    /// bị hiểu là "huỷ" -> overlay chớp rồi mất, "ấn mãi mới chụp được".
+    func testPressRightAfterOverlayAppearsDoesNotCancel() throws {
+        let controller = makeController(repress: 0.5)
+        defer { cleanUp(controller) }
+        controller.beginCapture()
+        pump(3) { overlayVisible }
+        XCTAssertTrue(overlayVisible)
+        controller.beginCapture()
+        pump(0.1)
+        XCTAssertTrue(overlayVisible, "lần bấm dồn đã huỷ overlay vừa hiện")
+        pump(0.6)
+        controller.beginCapture()   // hết thời hạn: bấm lại vẫn là huỷ như trước
+        pump(1) { !overlayVisible }
+        XCTAssertFalse(overlayVisible, "bấm lại khi overlay đã hiện lâu phải huỷ")
+    }
+
+    /// Overlay nhận phím mà KHÔNG kích hoạt Bow Go: kích hoạt có thể bị macOS từ chối
+    /// (overlay hiện mà Esc không ăn) và bắt app đang dùng mất rồi lấy lại focus.
+    func testOverlayTakesKeyWithoutActivatingApp() throws {
+        NSApp.hide(nil)   // cách chắc chắn để app test thôi active (test trước đã kích hoạt nó)
+        pump(1) { !NSApp.isActive }
+        NSApp.unhideWithoutActivation()
+        pump(0.2)
+        try XCTSkipIf(NSApp.isActive, "app test đang active từ trước")
+        let controller = makeController()
+        defer { cleanUp(controller) }
+        var keyboard: [Bool] = []
+        controller.onOverlayVisible = { keyboard.append($0) }
+        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        controller.beginCapture()
+        pump(3) { overlayVisible }
+        pump(0.3)
+        XCTAssertTrue(overlayKey, "overlay phải nhận phím (Esc / Enter)")
+        // Không hỏi NSApp.isActive ở đây: AppKit báo true chỉ vì panel đang giữ bàn phím.
+        XCTAssertEqual(NSWorkspace.shared.frontmostApplication?.processIdentifier, front,
+                       "không được giật app đang dùng khỏi phía trước")
+
+        controller.beginCapture()   // huỷ
+        pump(2) { !NSApp.isActive }
+        XCTAssertFalse(NSApp.isActive, "đóng overlay phải trả bàn phím cho app đang dùng")
+        XCTAssertEqual(NSWorkspace.shared.frontmostApplication?.processIdentifier, front)
+        XCTAssertEqual(keyboard, [true, false], "bộ gõ phải biết overlay đang giữ bàn phím")
     }
 
     /// Menu pixel mở ra trong lúc chờ ảnh (ScreenCaptureKit chậm): overlay giật key ->

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../theme/app_theme.dart';
@@ -99,10 +101,14 @@ class ScanlineOverlay extends StatelessWidget {
     final t = context.tokens;
     return Stack(
       children: [
-        Positioned.fill(child: child),
+        // Two layers: a hover or a blinking LED in the page must not redraw the
+        // few hundred scanlines on top of it (and vice versa).
+        Positioned.fill(child: RepaintBoundary(child: child)),
         Positioned.fill(
-          child: IgnorePointer(
-            child: CustomPaint(painter: _ScanlinePainter(t.scanline)),
+          child: RepaintBoundary(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _ScanlinePainter(t.scanline)),
+            ),
           ),
         ),
       ],
@@ -486,6 +492,10 @@ class _ThemeCellState extends State<_ThemeCell> {
 }
 
 /// A square LED that blinks on/off in discrete steps (no fade).
+///
+/// Driven by a [Timer], not an animation ticker: a ticker asks for a new frame
+/// on every vsync, so this 8px square kept the whole window redrawing at
+/// 60–120 fps just to flip between two colors.
 class BlinkingSquare extends StatefulWidget {
   const BlinkingSquare({super.key, required this.color, this.size = 8});
   final Color color;
@@ -495,32 +505,33 @@ class BlinkingSquare extends StatefulWidget {
   State<BlinkingSquare> createState() => _BlinkingSquareState();
 }
 
-class _BlinkingSquareState extends State<BlinkingSquare>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
+class _BlinkingSquareState extends State<BlinkingSquare> {
+  bool _on = false;
+  late final Timer _timer = Timer.periodic(
+    const Duration(milliseconds: 900),
+    (_) => setState(() => _on = !_on),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _timer; // start blinking
+  }
 
   @override
   void dispose() {
-    _c.dispose();
+    _timer.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, _) {
-        // Stepped: fully on for half the cycle, dim for the other half.
-        final on = _c.value > 0.5;
-        return Container(
-          width: widget.size,
-          height: widget.size,
-          color: on ? widget.color : widget.color.withValues(alpha: 0.25),
-        );
-      },
+    return RepaintBoundary(
+      child: Container(
+        width: widget.size,
+        height: widget.size,
+        color: _on ? widget.color : widget.color.withValues(alpha: 0.25),
+      ),
     );
   }
 }

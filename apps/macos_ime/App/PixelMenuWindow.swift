@@ -156,6 +156,7 @@ final class PixelMenuWindow: NSPanel {
         guard !stack.isEmpty else { return }
         for w in stack { w.orderOutSelf() }
         stack.removeAll()
+        OwnOverlays.panelClosed()
         if restoreFocus { NSApp.hide(nil) }
     }
 

@@ -34,13 +34,21 @@ final class ScreenshotController {
     private let capture: @Sendable (CGDirectDisplayID, Int, Int) async throws -> CGImage
     private let hasPermission: () -> Bool
 
+    /// Bấm lại trong ngần này sau khi overlay hiện thì KHÔNG phải ý muốn huỷ: người dùng
+    /// bấm dồn vì lần đầu chưa thấy gì, và lần bấm đó rơi đúng lúc overlay vừa lên. Coi
+    /// là huỷ thì overlay chớp rồi mất -> "ấn mãi mới chụp được".
+    private let repressGrace: TimeInterval
+    private var overlayShownAt: CFTimeInterval = 0
+
     init(
         captureTimeout: TimeInterval = 5,
+        repressGrace: TimeInterval = 0.5,
         capture: @escaping @Sendable (CGDirectDisplayID, Int, Int) async throws -> CGImage
             = ScreenshotController.captureDisplay,
         hasPermission: @escaping () -> Bool = Permissions.hasScreenRecording
     ) {
         self.captureTimeout = captureTimeout
+        self.repressGrace = repressGrace
         self.capture = capture
         self.hasPermission = hasPermission
     }
@@ -49,12 +57,39 @@ final class ScreenshotController {
     /// hành vi của cửa sổ lịch sử Clipboard) mà vẫn hiện được toast của ta.
     private var previousApp: NSRunningApplication?
 
+    private var screenObserver: NSObjectProtocol?
+
+    /// Overlay hiện / đóng — bộ gõ cần biết vì overlay nhận phím mà không kích hoạt app.
+    var onOverlayVisible: ((Bool) -> Void)?
+
+    /// Liệt kê sẵn màn hình để lần bấm đầu tiên cũng nhanh, và liệt kê lại khi cắm/rút
+    /// màn hình. Gọi nhiều lần vô hại (chỉ lần đầu làm).
+    func prewarm() {
+        guard screenObserver == nil else { return }
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshDisplays() }
+        }
+        refreshDisplays()
+    }
+
+    /// Chưa có quyền thì chỉ bỏ bản nhớ (gọi ScreenCaptureKit sẽ bật hộp thoại xin quyền).
+    private func refreshDisplays() {
+        let allowed = hasPermission()
+        Task.detached(priority: .utility) {
+            let cache = DisplayCaptureCache.screenCaptureKit
+            if allowed { await cache.refresh() } else { await cache.forget() }
+        }
+    }
+
     /// Bắt đầu phiên chụp. Nhấn phím tắt lần nữa khi overlay đang mở -> huỷ.
     func beginCapture() {
         if let window = overlayWindow {
             // Overlay đang HIỆN -> nhấn lại = huỷ. Còn giữ mà không hiện (bị giấu) thì
             // nhấn lại chỉ dọn nó -> người dùng thấy "bấm không ăn"; dọn rồi chụp mới.
             if window.isVisible {
+                if CACurrentMediaTime() - overlayShownAt < repressGrace { return }
                 dismiss()
                 return
             }
@@ -101,11 +136,15 @@ final class ScreenshotController {
             guard let self, self.preparingID == id else { return }
             bowLog("[Screenshot] ScreenCaptureKit không trả ảnh sau \(self.captureTimeout)s — bỏ phiên.")
             self.preparingID = nil
+            Task { await DisplayCaptureCache.screenCaptureKit.forget() }   // lần sau liệt kê lại
             ToastHUD.show("CHỤP MÀN HÌNH KHÔNG PHẢN HỒI — BẤM LẠI")
         }
         let capture = self.capture
+        let startedAt = CACurrentMediaTime()
+        let panelWait = OwnOverlays.panelWait()
         Task { @MainActor [weak self] in
             do {
+                if panelWait > 0 { try await Task.sleep(for: .seconds(panelWait)) }
                 let image = try await capture(
                     displayID, Int(frame.width * scale), Int(frame.height * scale)
                 )
@@ -113,6 +152,7 @@ final class ScreenshotController {
                 guard let self, self.preparingID == id else { return }
                 self.preparingID = nil
                 self.presentOverlay(screenshot: image, screenFrame: frame)
+                bowLog("[Screenshot] Overlay hiện sau \(Int((CACurrentMediaTime() - startedAt) * 1000))ms.")
             } catch {
                 guard let self, self.preparingID == id else { return }
                 self.preparingID = nil
@@ -122,37 +162,13 @@ final class ScreenshotController {
         }
     }
 
-    /// Chụp một display ra CGImage full-resolution. `nonisolated` để mọi object
-    /// ScreenCaptureKit (không Sendable) sống trọn trong hàm; chỉ CGImage
-    /// (Sendable) băng qua actor.
+    /// Chụp một display ra CGImage full-resolution (dùng lại danh sách màn hình đã nhớ).
     nonisolated static func captureDisplay(
         _ displayID: CGDirectDisplayID, pixelWidth: Int, pixelHeight: Int
     ) async throws -> CGImage {
-        let content = try await SCShareableContent.excludingDesktopWindows(
-            false, onScreenWindowsOnly: true
-        )
-        guard let display = content.displays.first(where: { $0.displayID == displayID }) else {
-            throw NSError(domain: "BowGo.Screenshot", code: 1, userInfo: [
-                NSLocalizedDescriptionKey: "Không tìm thấy màn hình để chụp",
-            ])
-        }
-        let config = SCStreamConfiguration()
-        config.width = pixelWidth
-        config.height = pixelHeight
-        config.showsCursor = false
-        config.captureResolution = .best
-        // Loại trừ lớp phủ của CHÍNH ta (overlay phiên trước + toast): WindowServer
-        // có thể chưa kịp bỏ chúng khỏi màn hình khi ta chụp -> ảnh dính nền đen.
-        // Chỉ lọc theo LEVEL cao (>= statusBar): các cửa sổ nội dung của app (chat
-        // AI, lịch sử clipboard… đều .floating) vẫn chụp được bình thường.
-        let overlayLayer = Int(CGWindowLevelForKey(.statusWindow))
-        let bundleID = Bundle.main.bundleIdentifier
-        let ownOverlays = content.windows.filter {
-            $0.owningApplication?.bundleIdentifier == bundleID && $0.windowLayer >= overlayLayer
-        }
-        let filter = SCContentFilter(display: display, excludingWindows: ownOverlays)
-        return try await SCScreenshotManager.captureImage(
-            contentFilter: filter, configuration: config
+        try await DisplayCaptureCache.screenCaptureKit.capture(
+            displayID, pixelWidth: pixelWidth, pixelHeight: pixelHeight,
+            ownOverlayOnScreen: await OwnOverlays.mayBeOnScreen()
         )
     }
 
@@ -183,13 +199,15 @@ final class ScreenshotController {
 
         let window = ScreenshotOverlayWindow(
             contentRect: screenFrame,
-            styleMask: [.borderless],
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
         window.contentView = CrosshairHostingView(rootView: view)
         window.setFrame(screenFrame, display: true)
         window.level = .screenSaver
+        window.hidesOnDeactivate = false
+        window.animationBehavior = .none
         window.isOpaque = true
         window.hasShadow = false
         window.backgroundColor = .black
@@ -197,8 +215,14 @@ final class ScreenshotController {
         window.isReleasedWhenClosed = false  // ARC giữ vòng đời -> close() an toàn
 
         overlayWindow = window
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        overlayShownAt = CACurrentMediaTime()
+        OwnOverlays.shown()
+        // KHÔNG NSApp.activate: từ macOS 14 hệ thống được quyền từ chối (overlay hiện mà
+        // Esc/Enter không ăn), và app đang dùng mất focus rồi phải giành lại. Panel
+        // nonactivating nhận phím ngay mà app kia vẫn ở phía trước.
+        window.orderFrontRegardless()
+        window.makeKey()
+        onOverlayVisible?(true)
 
         // Panel khác (bảng ký hiệu, AI…) giật key thì Esc không còn tới overlay, và
         // NSApp.hide khi panel đó đóng giấu luôn overlay mà `overlayWindow` vẫn giữ
@@ -230,6 +254,11 @@ final class ScreenshotController {
 
     /// Đóng các panel tạm của Bow Go mà không gọi NSApp.hide (xem beginCapture).
     private static func closeTransientPanels() {
+        if SymbolPickerWindow.shared != nil || StickerPickerWindow.shared != nil
+            || AIResultWindow.shared != nil || ClipboardHistoryWindow.shared != nil
+            || LiveTextWindow.shared != nil {
+            OwnOverlays.panelClosed()
+        }
         PixelMenuWindow.closeAll(restoreFocus: false)
         SymbolPickerWindow.shared?.close(restoreFocus: false)
         StickerPickerWindow.shared?.close(restoreFocus: false)
@@ -255,11 +284,15 @@ final class ScreenshotController {
         overlayObservers = []
         window.orderOut(nil)
         window.close()
+        OwnOverlays.removed()
+        onOverlayVisible?(false)
     }
 
     private func dismiss() {
         teardownOverlay()
-        // Trả focus cho app trước đó (không NSApp.hide để toast còn hiện được).
+        // Trả focus cho app trước đó (không NSApp.hide để toast còn hiện được). App đó vẫn
+        // ở phía trước, nhưng bàn phím thì overlay vừa giữ: không trả rõ ràng, AppKit có
+        // thể chuyển phím sang cửa sổ khác của Bow Go (vd chat AI đang mở).
         if let app = previousApp, app.isTerminated == false {
             app.activate()
         } else {
@@ -282,6 +315,10 @@ final class ScreenshotController {
             dismiss()
             return
         }
+
+        // Hai nhánh này mở cửa sổ thường (chữ trong ảnh, hộp lưu file) -> kích hoạt Bow Go
+        // ngay khi overlay còn giữ bàn phím, để cửa sổ đó nhận phím.
+        if action != .copy { NSApp.activate(ignoringOtherApps: true) }
 
         switch action {
         case .ocr:
@@ -382,7 +419,10 @@ enum ToastHUD {
     private static var panel: NSPanel?
 
     static func show(_ message: String, duration: TimeInterval = 1.8) {
-        panel?.orderOut(nil)
+        if let panel {
+            panel.orderOut(nil)
+            OwnOverlays.removed()
+        }
 
         let host = NSHostingView(rootView: ScreenshotToastView(message: message))
         host.frame.size = host.fittingSize
@@ -412,11 +452,13 @@ enum ToastHUD {
 
         toast.orderFrontRegardless()
         panel = toast
+        OwnOverlays.shown()
 
         DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
             guard panel === toast else { return }
             toast.orderOut(nil)
             panel = nil
+            OwnOverlays.removed()
         }
     }
 }
@@ -424,7 +466,7 @@ enum ToastHUD {
 // MARK: - Cửa sổ overlay
 
 /// Cửa sổ borderless phải tự nhận key để bắt Esc/Enter + gõ chữ chú thích.
-private final class ScreenshotOverlayWindow: NSWindow {
+private final class ScreenshotOverlayWindow: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 }
@@ -434,6 +476,28 @@ private final class CrosshairHostingView<Content: View>: NSHostingView<Content> 
     override func resetCursorRects() {
         super.resetCursorRects()
         addCursorRect(bounds, cursor: .crosshair)
+    }
+
+    /// Cursor rect chỉ chắc ăn khi app active, mà overlay cố ý không kích hoạt Bow Go ->
+    /// đặt lại theo chuyển động chuột (.cursorUpdate không đi được với .activeAlways).
+    /// Chỉ thay mũi tên thường: trên ô nhập chữ con trỏ soạn thảo phải giữ nguyên.
+    private lazy var cursorArea = NSTrackingArea(
+        rect: .zero, options: [.activeAlways, .inVisibleRect, .mouseEnteredAndExited, .mouseMoved], owner: self
+    )
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if !trackingAreas.contains(cursorArea) { addTrackingArea(cursorArea) }
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        if NSCursor.current == .arrow { NSCursor.crosshair.set() }
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        if NSCursor.current == .arrow { NSCursor.crosshair.set() }
     }
 }
 
