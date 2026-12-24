@@ -77,14 +77,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               children: [
                 // Tiêu đề chào mừng
                 Text(
-                  ready ? 'TẤT CẢ ĐÃ SẴN SÀNG' : 'CHÀO MỪNG ĐẾN BOW GO',
+                  ready ? 'Tất cả đã sẵn sàng' : 'Chào mừng đến Bow Go',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: AppFonts.head,
-                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 20,
                     height: 1.5,
-                    letterSpacing: 0.5,
-                    color: ready ? AppColors.green : t.textPrimary,
+                    color: ready ? t.accentText : t.textPrimary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -96,9 +95,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           'Bật xong quyền nào, dòng đó sẽ tự chuyển sang ✓.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: AppFonts.body,
-                    fontSize: 15,
-                    height: 1.3,
+                    fontSize: 13,
+                    height: 1.4,
                     color: t.textSecondary,
                   ),
                 ),
@@ -131,13 +129,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   PixelButton(
                     label: 'Bắt đầu dùng',
                     icon: Iconsax.tick_square,
-                    color: AppColors.green,
+                    color: AppColors.accent,
                     onPressed: widget.onContinue,
                   )
                 else ...[
                   PixelButton(
                     label: 'Để sau',
-                    color: t.textMuted,
                     onPressed: widget.onContinue,
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -146,9 +143,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     'tự nhận và bắt đầu chạy.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: AppFonts.body,
-                      fontSize: 13,
-                      height: 1.3,
+                      fontSize: 12,
+                      height: 1.4,
                       color: t.textMuted,
                     ),
                   ),
@@ -184,8 +180,7 @@ class _PermStep extends StatelessWidget {
     return PixelPanel(
       padding: const EdgeInsets.all(14),
       fill: t.panel,
-      borderColor: granted ? AppColors.green : null,
-      shadowOffset: AppBorders.shadowSm,
+      borderColor: granted ? t.accentText : null,
       child: Row(
         children: [
           // Huy hiệu: số thứ tự, hoặc ✓ khi đã cấp.
@@ -193,17 +188,14 @@ class _PermStep extends StatelessWidget {
             width: 28,
             height: 28,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: granted ? AppColors.green : t.inset,
-              border: Border.all(color: t.outline, width: AppBorders.thin),
-            ),
+            decoration: surface(granted ? AppColors.accent : t.inset, border: t.outline),
             child: granted
-                ? const Icon(Iconsax.tick_square, size: 18, color: Colors.white)
+                ? const Icon(Iconsax.tick_square, size: 18, color: AppColors.onAccent)
                 : Text(
                     '$index',
                     style: TextStyle(
-                      fontFamily: AppFonts.head,
-                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
                       color: t.textPrimary,
                     ),
                   ),
@@ -216,17 +208,15 @@ class _PermStep extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontFamily: AppFonts.body,
-                    fontSize: 14,
+                    fontSize: 13,
                     color: t.textPrimary,
                   ),
                 ),
                 Text(
                   granted ? 'Đã cấp' : sub,
                   style: TextStyle(
-                    fontFamily: AppFonts.body,
                     fontSize: 12,
-                    color: granted ? AppColors.green : t.textMuted,
+                    color: granted ? t.accentText : t.textMuted,
                   ),
                 ),
               ],
@@ -237,7 +227,6 @@ class _PermStep extends StatelessWidget {
             PixelButton(
               label: 'Cấp quyền',
               icon: Iconsax.export_3,
-              color: AppColors.blue,
               small: true,
               expand: false,
               height: 32,

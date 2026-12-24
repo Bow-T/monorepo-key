@@ -1,73 +1,67 @@
 // ClipboardHistoryWindow.swift
 // ----------------------------
-// Overlay panel hiển thị lịch sử clipboard bằng SwiftUI, theo phong cách
-// PIXEL ART khớp với app cài đặt (Flutter settings_ui):
-//   - Fill phẳng, viền vuông đen CỨNG, bóng đổ cứng (offset, không blur).
-//   - KHÔNG bo góc, KHÔNG gradient, KHÔNG kính mờ.
-//   - Font pixel: "Press Start 2P" (tiêu đề) + "VT323" (nội dung).
-//   - Bảng màu forest-night / daytime-meadow, theo sáng/tối hệ thống.
-//   - Window dots vuông + scanline overlay.
+// Overlay panel hiển thị lịch sử clipboard bằng SwiftUI, kèm hệ thiết kế dùng chung cho
+// mọi cửa sổ của bộ gõ, kiểu GUILDHALL (khớp app_theme.dart của app cài đặt):
+//   - Nền giấy ấm / than ấm theo sáng-tối của hệ thống, một màu nhấn xanh chanh.
+//   - Bo góc, viền mảnh 1pt, bóng mềm của cửa sổ. Chữ hệ thống, không viết HOA cả câu.
 
 import SwiftUI
 import AppKit
 
 // MARK: - Design tokens (đồng bộ app_theme.dart)
 
-/// Bảng màu + hằng số hình học pixel. Đổi theo sáng/tối hệ thống.
+/// Màu + hình học dùng chung. Giữ tên `Pixel` cho đỡ xáo trộn mọi nơi gọi.
 enum Pixel {
-    // Font (đã đăng ký runtime ở AppDelegate.registerPixelFonts).
-    static let head = "Press Start 2P"
-    static let body = "VT323"
-
     // Hình học
-    static let borderThin: CGFloat = 2
-    static let borderThick: CGFloat = 3
-    static let shadow: CGFloat = 5
-    static let shadowSm: CGFloat = 3
+    static let line: CGFloat = 1
+    static let windowRadius: CGFloat = 14
+    static let radius: CGFloat = 8
+    static let smallRadius: CGFloat = 6
 
-    // Màu nền chung (hex từ app_theme.dart)
-    static let grass   = Color(hex: 0x5DA130)
-    static let leaf    = Color(hex: 0x6FB83C)
-    static let red     = Color(hex: 0xC0432F)
-    static let yellow  = Color(hex: 0xE8B844)
-    static let green   = Color(hex: 0x6FB83C)
+    // Màu không đổi theo sáng/tối. Xanh chanh rất sáng: chữ trên nó luôn là `onAccent`,
+    // còn chữ / icon xanh trên nền thường thì dùng `Tokens.accentText`.
+    static let accent   = Color(hex: 0xB8F03C)
+    static let onAccent = Color(hex: 0x1B1B18)
+    static let red      = Color(hex: 0xC63D2A)
 
     struct Tokens {
-        let background: Color
         let panel: Color
         let inset: Color
+        let selected: Color
+        /// Ô đang chọn trong nhóm phân đoạn: nổi hơn nền `inset`.
+        let segment: Color
         let outline: Color
-        let shadow: Color
         let textPrimary: Color
         let textSecondary: Color
         let textMuted: Color
-        let scanline: Color
+        let accentText: Color
+        let dangerText: Color
     }
 
-    // "Daytime meadow" — parchment kem, viền nâu.
     static let light = Tokens(
-        background: Color(hex: 0xCFE0A8),
-        panel:      Color(hex: 0xEAD9B0),
-        inset:      Color(hex: 0xDCC79A),
-        outline:    Color(hex: 0x2A1E16),
-        shadow:     Color(hex: 0x2A1E16),
-        textPrimary: Color(hex: 0x2A1E16),
-        textSecondary: Color(hex: 0x5A4030),
-        textMuted:  Color(hex: 0x917A5E),
-        scanline:   Color(hex: 0x2A1E16).opacity(0.04)
+        panel:      Color(hex: 0xFAF9F5),
+        inset:      Color(hex: 0xECEAE3),
+        selected:   Color(hex: 0xDFDDD3),
+        segment:    .white,
+        outline:    Color(hex: 0xD9D6CA),
+        textPrimary: Color(hex: 0x1B1B18),
+        textSecondary: Color(hex: 0x4A483F),
+        textMuted:  Color(hex: 0x66645A),
+        accentText: Color(hex: 0x3F6B0B),
+        dangerText: Color(hex: 0xB83222)
     )
 
-    // "Forest night" — panel rêu, nền xanh tối.
     static let dark = Tokens(
-        background: Color(hex: 0x1A2418),
-        panel:      Color(hex: 0x243524),
-        inset:      Color(hex: 0x152014),
-        outline:    Color(hex: 0x0E1A0C),
-        shadow:     Color(hex: 0x0A140A),
-        textPrimary: Color(hex: 0xF0E8CE),
-        textSecondary: Color(hex: 0xC4D2A8),
-        textMuted:  Color(hex: 0x7E9070),
-        scanline:   Color.black.opacity(0.10)
+        panel:      Color(hex: 0x1E1E1B),
+        inset:      Color(hex: 0x2A2A26),
+        selected:   Color(hex: 0x3A3933),
+        segment:    Color(hex: 0x4A4942),
+        outline:    Color(hex: 0x3D3C36),
+        textPrimary: Color(hex: 0xF3F1E9),
+        textSecondary: Color(hex: 0xCBC8BC),
+        textMuted:  Color(hex: 0xA19E91),
+        accentText: Color(hex: 0xB8F03C),
+        dangerText: Color(hex: 0xF0806E)
     )
 
     static func tokens(for scheme: ColorScheme) -> Tokens {
@@ -85,82 +79,49 @@ extension Color {
     }
 }
 
-// MARK: - Pixel building blocks
+// MARK: - Khối dùng chung
 
-/// Panel pixel: fill phẳng + viền vuông cứng + bóng offset cứng (không blur).
-/// Bóng được vẽ như một khối đặc lệch xuống dưới-phải, chừa chỗ bằng padding.
+extension View {
+    /// Nền bo góc + viền mảnh — mọi nút, ô nhập, thẻ đều đi qua đây.
+    func surface(_ fill: Color, border: Color = .clear, radius: CGFloat = Pixel.radius) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return background(fill, in: shape)
+            .overlay(shape.strokeBorder(border, lineWidth: Pixel.line))
+    }
+}
+
+/// Khung cửa sổ: nền phẳng bo góc, viền mảnh. Bóng do NSPanel vẽ (`hasShadow`).
 struct PixelPanel<Content: View>: View {
-    var fill: Color
-    var border: Color
-    var shadow: Color
-    var borderWidth: CGFloat = Pixel.borderThick
-    var shadowOffset: CGFloat = Pixel.shadow
+    let tokens: Pixel.Tokens
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            // Bóng cứng: khối đặc lệch.
-            Rectangle()
-                .fill(shadow)
-                .padding(.leading, shadowOffset)
-                .padding(.top, shadowOffset)
-            // Mặt panel.
-            content()
-                .background(fill)
-                .overlay(
-                    Rectangle().strokeBorder(border, lineWidth: borderWidth)
-                )
-                .padding(.trailing, shadowOffset)
-                .padding(.bottom, shadowOffset)
-        }
+        let shape = RoundedRectangle(cornerRadius: Pixel.windowRadius, style: .continuous)
+        content()
+            .background(tokens.panel)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(tokens.outline, lineWidth: Pixel.line))
     }
 }
 
-/// Window dots kiểu pixel: khối vuông màu + viền đen (không tròn).
-struct PixelWindowDots: View {
-    let outline: Color
+/// Nút đóng ở góc trái tiêu đề cửa sổ.
+struct PixelCloseButton: View {
+    static let size: CGFloat = 20
+    let tokens: Pixel.Tokens
     let onClose: () -> Void
 
     var body: some View {
-        HStack(spacing: 7) {
-            dot(Pixel.red, action: onClose)
-            dot(Pixel.yellow, action: nil)
-            dot(Pixel.green, action: nil)
+        Button(action: onClose) {
+            Image(systemName: "xmark")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundColor(tokens.textSecondary)
+                .frame(width: Self.size, height: Self.size)
+                .background(tokens.inset, in: Circle())
+                .contentShape(Circle())
         }
+        .buttonStyle(.plain)
+        .help("Đóng")
     }
-
-    @ViewBuilder
-    private func dot(_ color: Color, action: (() -> Void)?) -> some View {
-        Rectangle()
-            .fill(color)
-            .frame(width: 13, height: 13)
-            .overlay(Rectangle().strokeBorder(outline, lineWidth: 2))
-            .contentShape(Rectangle())
-            .onTapGesture { action?() }
-    }
-}
-
-/// Scanline overlay — kẻ ngang mờ 1px mỗi 3px, tạo cảm giác màn hình CRT.
-struct PixelScanlines: View {
-    let color: Color
-    var body: some View {
-        GeometryReader { geo in
-            Path { path in
-                var y: CGFloat = 0
-                while y < geo.size.height {
-                    path.addRect(CGRect(x: 0, y: y, width: geo.size.width, height: 1))
-                    y += 3
-                }
-            }
-            .fill(color)
-        }
-        .allowsHitTesting(false)
-    }
-}
-
-extension Font {
-    static func pixelHead(_ size: CGFloat) -> Font { .custom(Pixel.head, size: size) }
-    static func pixelBody(_ size: CGFloat) -> Font { .custom(Pixel.body, size: size) }
 }
 
 // MARK: - Window
@@ -273,18 +234,17 @@ struct ClipboardHistoryView: View {
     }
 
     var body: some View {
-        PixelPanel(fill: t.panel, border: t.outline, shadow: t.shadow) {
+        PixelPanel(tokens: t) {
             VStack(spacing: 0) {
                 header
                 searchBar
-                Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+                Rectangle().fill(t.outline).frame(height: Pixel.line)
                 listOrEmpty
-                Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+                Rectangle().fill(t.outline).frame(height: Pixel.line)
                 footer
             }
         }
         .frame(width: 380, height: 480)
-        .overlay(PixelScanlines(color: t.scanline))
         .focused($isFocused)
         .onAppear { isFocused = true }
         .onKeyPress(.upArrow) {
@@ -335,33 +295,25 @@ struct ClipboardHistoryView: View {
 
     private var header: some View {
         HStack(spacing: 9) {
-            PixelWindowDots(outline: t.outline, onClose: onClose)
+            PixelCloseButton(tokens: t, onClose: onClose)
 
-            // Khối icon clipboard vuông.
-            Rectangle()
-                .fill(Pixel.leaf)
-                .frame(width: 18, height: 18)
-                .overlay(Rectangle().strokeBorder(t.outline, lineWidth: 2))
-
-            Text("CLIPBOARD")
-                .font(.pixelHead(9))
+            Text("Lịch sử copy")
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(t.textPrimary)
                 .lineLimit(1)
 
             Spacer()
 
-            // Nút "Xoá tất cả" pixel.
-            Button(action: {
+                        Button(action: {
                 ClipboardManager.shared.clearHistory()
                 onClose()
             }) {
-                Text("XOÁ HẾT")
-                    .font(.pixelHead(7))
-                    .foregroundColor(.white)
+                Text("Xoá hết")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(t.dangerText)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
-                    .background(Pixel.red)
-                    .overlay(Rectangle().strokeBorder(t.outline, lineWidth: 2))
+                    .surface(t.inset, radius: Pixel.smallRadius)
             }
             .buttonStyle(.plain)
         }
@@ -379,13 +331,13 @@ struct ClipboardHistoryView: View {
 
             TextField("", text: $searchText)
                 .textFieldStyle(.plain)
-                .font(.pixelBody(17))
+                .font(.system(size: 13))
                 .foregroundColor(t.textPrimary)
                 .overlay(
                     Group {
                         if searchText.isEmpty {
-                            Text("TÌM KIẾM...")
-                                .font(.pixelBody(17))
+                            Text("Tìm kiếm")
+                                .font(.system(size: 13))
                                 .foregroundColor(t.textMuted)
                                 .allowsHitTesting(false)
                         }
@@ -395,8 +347,7 @@ struct ClipboardHistoryView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(t.inset)
-        .overlay(Rectangle().strokeBorder(t.outline, lineWidth: Pixel.borderThin))
+        .surface(t.inset, border: t.outline)
         .padding(.horizontal, 12)
         .padding(.bottom, 10)
     }
@@ -410,15 +361,15 @@ struct ClipboardHistoryView: View {
                 Image(systemName: "tray")
                     .font(.system(size: 26))
                     .foregroundColor(t.textMuted)
-                Text(entries.isEmpty ? "LỊCH SỬ TRỐNG" : "KHÔNG TÌM THẤY")
-                    .font(.pixelHead(8))
+                Text(entries.isEmpty ? "Lịch sử trống" : "Không tìm thấy")
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(t.textMuted)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(spacing: 0) {
+                    LazyVStack(spacing: 2) {
                         ForEach(0..<filteredEntries.count, id: \.self) { index in
                             let entry = filteredEntries[index]
                             ClipboardItemRow(
@@ -437,12 +388,6 @@ struct ClipboardHistoryView: View {
                             )
                             .id(index)
 
-                            if index < filteredEntries.count - 1 {
-                                Rectangle()
-                                    .fill(t.outline.opacity(0.35))
-                                    .frame(height: 1)
-                                    .padding(.leading, 50)
-                            }
                         }
                     }
                 }
@@ -457,12 +402,12 @@ struct ClipboardHistoryView: View {
 
     private var footer: some View {
         HStack(spacing: 6) {
-            Text("\(entries.count) MỤC")
-                .font(.pixelHead(7))
+            Text("\(entries.count) mục")
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundColor(t.textMuted)
             Spacer()
-            Text("↑↓/TAB CHỌN • ENTER DÁN • DEL XOÁ • ESC ĐÓNG")
-                .font(.pixelHead(7))
+            Text("↑↓/Tab chọn · Enter dán · Del xoá · Esc đóng")
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundColor(t.textMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -509,34 +454,32 @@ struct ClipboardItemRow: View {
 
     var body: some View {
         HStack(spacing: 11) {
-            // Icon vuông: thumbnail ảnh hoặc khối chữ.
+            // Thumbnail ảnh hoặc icon chữ.
             ZStack {
                 if let path = entry.imagePath {
                     ClipboardThumbnail(path: path, placeholder: tokens.inset)
                         .id(path)   // hàng dùng lại theo vị trí -> đổi mục thì bỏ ảnh cũ
                         .frame(width: 28, height: 28)
-                        .clipped()
-                        .overlay(Rectangle().strokeBorder(tokens.outline, lineWidth: 2))
+                        .clipShape(RoundedRectangle(cornerRadius: Pixel.smallRadius))
+                        .overlay(RoundedRectangle(cornerRadius: Pixel.smallRadius).strokeBorder(tokens.outline, lineWidth: Pixel.line))
                 } else {
-                    Rectangle()
-                        .fill(tokens.inset)
-                        .frame(width: 28, height: 28)
-                        .overlay(Rectangle().strokeBorder(tokens.outline, lineWidth: 2))
                     Image(systemName: "doc.text")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(Pixel.leaf)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(tokens.textSecondary)
+                        .frame(width: 28, height: 28)
+                        .surface(tokens.inset, radius: Pixel.smallRadius)
                 }
             }
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(previewText)
-                    .font(.pixelBody(17))
-                    .foregroundColor(isSelected ? .white : tokens.textPrimary)
+                    .font(.system(size: 13))
+                    .foregroundColor(tokens.textPrimary)
                     .lineLimit(1)
 
-                Text("\(entry.appName.uppercased()) • \(timeAgo(from: entry.timestamp))")
-                    .font(.pixelHead(6))
-                    .foregroundColor(isSelected ? .white.opacity(0.85) : tokens.textMuted)
+                Text("\(entry.appName) • \(timeAgo(from: entry.timestamp))")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(isSelected ? tokens.textSecondary : tokens.textMuted)
                     .lineLimit(1)
             }
 
@@ -548,10 +491,9 @@ struct ClipboardItemRow: View {
                     Button(action: onExtractText) {
                         Image(systemName: "text.viewfinder")
                             .font(.system(size: 9, weight: .bold))
-                            .foregroundColor(.white)
-                            .frame(width: 16, height: 16)
-                            .background(Pixel.grass)
-                            .overlay(Rectangle().strokeBorder(tokens.outline, lineWidth: 1.5))
+                            .foregroundColor(Pixel.onAccent)
+                            .frame(width: 20, height: 20)
+                            .surface(Pixel.accent, radius: 5)
                     }
                     .buttonStyle(.plain)
                     .help("Copy chữ trong ảnh (OCR)")
@@ -561,29 +503,25 @@ struct ClipboardItemRow: View {
                     Image(systemName: "xmark")
                         .font(.system(size: 9, weight: .bold))
                         .foregroundColor(.white)
-                        .frame(width: 16, height: 16)
-                        .background(Pixel.red)
-                        .overlay(Rectangle().strokeBorder(tokens.outline, lineWidth: 1.5))
+                        .frame(width: 20, height: 20)
+                        .surface(Pixel.red, radius: 5)
                 }
                 .buttonStyle(.plain)
             }
 
-            // Badge số dán nhanh — khối vuông pixel.
+            // Số phím dán nhanh.
             if index < 9 {
                 Text("\(index + 1)")
-                    .font(.pixelHead(7))
-                    .foregroundColor(isSelected ? .white : tokens.textSecondary)
-                    .frame(width: 17, height: 17)
-                    .background(isSelected ? Pixel.grass : tokens.inset)
-                    .overlay(Rectangle().strokeBorder(tokens.outline, lineWidth: 1.5))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(isSelected ? Pixel.onAccent : tokens.textSecondary)
+                    .frame(width: 20, height: 20)
+                    .surface(isSelected ? Pixel.accent : tokens.inset, radius: 5)
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(
-            isSelected ? Pixel.grass.opacity(0.9)
-                       : (isHovered ? tokens.outline.opacity(0.08) : Color.clear)
-        )
+        .surface(isSelected ? tokens.selected : (isHovered ? tokens.inset : .clear))
+        .padding(.horizontal, 6)
         .contentShape(Rectangle())
         .onHover { onHover($0) }
         .onTapGesture { onTap() }

@@ -77,9 +77,9 @@ void main() {
 
   testWidgets('để ô thu mở quá 60s -> tự huỷ thu', (tester) async {
     final saved = await pumpRecorder(tester);
-    expect(find.text('GIỮ PHÍM…'), findsOneWidget);
+    expect(find.text('Giữ phím…'), findsOneWidget);
     await tester.pump(const Duration(seconds: 61));
-    expect(find.text('GIỮ PHÍM…'), findsNothing);
+    expect(find.text('Giữ phím…'), findsNothing);
     expect(saved, isEmpty);
   });
 

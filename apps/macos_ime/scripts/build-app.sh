@@ -40,11 +40,6 @@ cp "$ROOT/Assets/AppIcon.icns"   "$RES_DIR/AppIcon.icns"
 cp "$ROOT/Assets/menubar.png"    "$RES_DIR/menubar.png"
 cp "$ROOT/Assets/menubar@2x.png" "$RES_DIR/menubar@2x.png"
 
-# Font pixel (PressStart2P + VT323) cho cửa sổ lịch sử Clipboard — khớp UI app settings.
-if [ -d "$ROOT/Assets/fonts" ]; then
-  cp "$ROOT/Assets/fonts/"*.ttf "$RES_DIR/" 2>/dev/null || true
-fi
-
 # Sticker (emoji ảnh) cho bảng dán sticker — nằm ở gốc monorepo (assets/emojis).
 EMOJI_SRC="$ROOT/../../assets/emojis"
 if [ -d "$EMOJI_SRC" ]; then

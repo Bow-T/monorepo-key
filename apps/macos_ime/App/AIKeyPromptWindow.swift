@@ -1,6 +1,6 @@
 // AIKeyPromptWindow.swift
 // -----------------------
-// HỘP THOẠI NHẬP LIỆU kiểu PIXEL-ART (khớp AIResultWindow / SymbolPicker) — thay
+// HỘP THOẠI NHẬP LIỆU (khớp AIResultWindow / SymbolPicker) — thay
 // cho NSAlert mặc định vốn lạc phong cách. Dùng cho hai việc của Trợ lý AI:
 //   • Nhập API key (ô che chữ, secure) — lưu Keychain qua callback.
 //   • Hỏi tự do (ô text thường) — nhập câu hỏi về đoạn đã chọn.
@@ -19,7 +19,7 @@ struct AIPromptConfig {
     var placeholder: String      // gợi ý trong ô nhập
     var initialText: String      // giá trị ban đầu (key đã lưu / rỗng)
     var secure: Bool             // true = ô che chữ (key)
-    var confirmLabel: String     // nhãn nút xác nhận ("LƯU" / "GỬI")
+    var confirmLabel: String     // nhãn nút xác nhận ("Lưu" / "Gửi")
 }
 
 // MARK: - Window
@@ -32,13 +32,13 @@ final class AIKeyPromptWindow: NSPanel {
     static func presentKey(provider: AIProvider, existingKey: String,
                            onSave: @escaping (String) -> Void) {
         present(config: AIPromptConfig(
-            title: "API KEY \(provider == .claude ? "CLAUDE" : "CHATGPT")",
+            title: "API key \(provider == .claude ? "Claude" : "ChatGPT")",
             message: "Dán API key của bạn. Key lưu an toàn trong Keychain của máy — KHÔNG ghi vào file cài đặt. Để trống rồi Lưu để xoá.",
             note: "Lưu ý: văn bản bạn chọn sẽ được gửi tới máy chủ \(provider.title) khi dùng Trợ lý AI.",
             placeholder: provider == .claude ? "sk-ant-…" : "sk-…",
             initialText: existingKey,
             secure: true,
-            confirmLabel: "LƯU"
+            confirmLabel: "Lưu"
         ), onConfirm: onSave)
     }
 
@@ -47,13 +47,13 @@ final class AIKeyPromptWindow: NSPanel {
     @MainActor
     static func presentAsk(onConfirm: @escaping (String) -> Void) {
         present(config: AIPromptConfig(
-            title: "HỎI AI VỀ ĐOẠN ĐÃ CHỌN",
+            title: "Hỏi AI về đoạn đã chọn",
             message: "Nhập yêu cầu của bạn — ví dụ: dịch, giải thích thuật ngữ này, trả lời câu hỏi trong đoạn…",
             note: nil,
             placeholder: "Yêu cầu của bạn…",
             initialText: "",
             secure: false,
-            confirmLabel: "GỬI"
+            confirmLabel: "Gửi"
         ), onConfirm: onConfirm)
     }
 
@@ -144,27 +144,26 @@ struct AIKeyPromptView: View {
     }
 
     var body: some View {
-        PixelPanel(fill: t.panel, border: t.outline, shadow: t.shadow) {
+        PixelPanel(tokens: t) {
             VStack(spacing: 0) {
                 header
-                Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+                Rectangle().fill(t.outline).frame(height: Pixel.line)
                 content
             }
         }
         .frame(width: 440, height: 300)
-        .overlay(PixelScanlines(color: t.scanline))
         .onExitCommand { onCancel() }   // Esc
     }
 
     private var header: some View {
         HStack(spacing: 8) {
-            PixelWindowDots(outline: t.outline, onClose: onCancel)
+            PixelCloseButton(tokens: t, onClose: onCancel)
             Spacer()
             Text(config.title)
-                .font(.pixelHead(9))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(t.textSecondary)
             Spacer()
-            Color.clear.frame(width: 47, height: 1)
+            Color.clear.frame(width: PixelCloseButton.size, height: 1)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -173,7 +172,7 @@ struct AIKeyPromptView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(config.message)
-                .font(.pixelBody(16))
+                .font(.system(size: 13))
                 .foregroundColor(t.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -181,7 +180,7 @@ struct AIKeyPromptView: View {
 
             if let note = config.note {
                 Text(note)
-                    .font(.pixelBody(15))
+                    .font(.system(size: 12))
                     .foregroundColor(t.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -190,15 +189,15 @@ struct AIKeyPromptView: View {
 
             HStack(spacing: 10) {
                 Spacer()
-                pixelButton("HUỶ", fill: t.inset) { onCancel() }
-                pixelButton(config.confirmLabel, fill: Pixel.grass.opacity(0.35)) { confirm() }
+                button("Huỷ", fill: t.inset, text: t.textPrimary) { onCancel() }
+                button(config.confirmLabel, fill: Pixel.accent, text: Pixel.onAccent) { confirm() }
             }
         }
         .padding(16)
         .onAppear { focused = true }
     }
 
-    /// Ô nhập: che chữ (key) hoặc text thường (hỏi tự do), khung pixel.
+    /// Ô nhập: che chữ (key) hoặc text thường (hỏi tự do), có khung.
     @ViewBuilder
     private var inputField: some View {
         Group {
@@ -209,25 +208,23 @@ struct AIKeyPromptView: View {
             }
         }
         .textFieldStyle(.plain)
-        .font(.pixelBody(18))
+        .font(.system(size: 14))
         .foregroundColor(t.textPrimary)
         .padding(.horizontal, 10)
         .padding(.vertical, 9)
-        .background(t.inset)
-        .overlay(Rectangle().strokeBorder(t.outline, lineWidth: Pixel.borderThin))
+        .surface(t.inset, border: t.outline)
         .focused($focused)
         .onSubmit { confirm() }
     }
 
-    private func pixelButton(_ label: String, fill: Color, _ action: @escaping () -> Void) -> some View {
+    private func button(_ label: String, fill: Color, text: Color, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(.pixelHead(8))
-                .foregroundColor(t.textPrimary)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(fill)
-                .overlay(Rectangle().strokeBorder(t.outline, lineWidth: Pixel.borderThin))
+                .surface(fill)
         }
         .buttonStyle(.plain)
     }

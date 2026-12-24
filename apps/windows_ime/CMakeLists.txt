@@ -44,9 +44,10 @@ set_target_properties(viet_core PROPERTIES
     IMPORTED_LOCATION "${VIET_CORE_LIB}"
     INTERFACE_INCLUDE_DIRECTORIES "${VIET_CORE_DIR}/include")
 # Thư viện hệ thống mà std của Rust cần trên MSVC (cargo rustc -- --print native-static-libs).
+# synchronization: std bản mới khoá bằng WaitOnAddress / WakeByAddress*.
 if(MSVC)
     set_property(TARGET viet_core PROPERTY
-        INTERFACE_LINK_LIBRARIES kernel32 ntdll userenv ws2_32 dbghelp)
+        INTERFACE_LINK_LIBRARIES kernel32 ntdll userenv ws2_32 dbghelp synchronization)
 endif()
 
 # ── Thư viện engine (thuần, đa nền) ──────────────────────────────────────────

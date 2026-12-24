@@ -44,12 +44,3 @@ flutter:
   # Icon khay hệ thống trên Windows (tray_manager). Đặt file .ico vào đây.
   assets:
     - assets/tray/
-
-  # Font pixel (giống monorepo-remote): Press Start 2P cho tiêu đề, VT323 cho thân.
-  fonts:
-    - family: PixelHead
-      fonts:
-        - asset: assets/fonts/PressStart2P-Regular.ttf
-    - family: PixelBody
-      fonts:
-        - asset: assets/fonts/VT323-Regular.ttf

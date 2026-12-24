@@ -1,6 +1,6 @@
 // hotkey_recorder.dart
 // --------------------
-// Ô "thu" phím tắt kiểu pixel: bấm vào để vào chế độ thu, rồi giữ tổ hợp phím
+// Ô "thu" phím tắt: bấm vào để vào chế độ thu, rồi giữ tổ hợp phím
 // (vd ⌃⌥ Space) — widget bắt đúng tổ hợp đó và trả về [Hotkey]. Giống cách đặt
 // phím tắt trong System Settings.
 
@@ -166,18 +166,16 @@ class _HotkeyRecorderState extends State<HotkeyRecorder> {
           cursor: SystemMouseCursors.click,
           child: PixelPanel(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            borderWidth: AppBorders.thin,
-            shadowOffset: AppBorders.shadowSm,
-            borderColor: _recording ? AppColors.yellow : t.outline,
-            fill: _recording ? AppColors.yellow.withValues(alpha: 0.15) : t.inset,
+            borderColor: _recording ? t.warning : t.outline,
+            fill: _recording ? t.warning.withValues(alpha: 0.15) : t.inset,
             child: Text(
               _recording
-                  ? (liveMods.isEmpty ? 'GIỮ PHÍM…' : '$liveMods …')
+                  ? (liveMods.isEmpty ? 'Giữ phím…' : '$liveMods …')
                   : widget.hotkey.display,
               style: TextStyle(
-                fontFamily: AppFonts.head,
-                fontSize: 9,
-                color: _recording ? AppColors.blueDark : t.textPrimary,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+                color: _recording ? t.accentText : t.textPrimary,
               ),
             ),
           ),

@@ -4,7 +4,7 @@
 // "đóng băng", người dùng kéo chuột chọn vùng, sau đó vẽ chú thích (bút, mũi tên,
 // khung, chữ) rồi chọn hành động: COPY ảnh / COPY TEXT (OCR) / LƯU file.
 //
-// Phong cách pixel art dùng chung design tokens với ClipboardHistoryWindow
+// Dùng chung design tokens với ClipboardHistoryWindow
 // (enum Pixel). Phím: kéo chuột = chọn vùng, Enter = copy, Esc = thoát.
 
 import AppKit
@@ -20,16 +20,16 @@ enum AnnotationTool: Equatable {
     case text   // chèn chữ
 }
 
-/// Bảng màu chú thích — cố định vài màu pixel, để phía render (NSColor) và phía
+/// Bảng màu chú thích — cố định vài màu, để phía render (NSColor) và phía
 /// view (Color) luôn khớp nhau.
 enum AnnotationColor: CaseIterable, Equatable {
     case red, yellow, green, black, white
 
     private var hex: UInt32 {
         switch self {
-        case .red:    return 0xC0432F  // Pixel.red
-        case .yellow: return 0xE8B844  // Pixel.yellow
-        case .green:  return 0x5DA130  // Pixel.grass
+        case .red:    return 0xC0432F
+        case .yellow: return 0xE8B844
+        case .green:  return 0x5DA130
         case .black:  return 0x1A1A1A
         case .white:  return 0xF5F0E0
         }
@@ -233,11 +233,11 @@ struct ScreenshotOverlayView: View {
     private func sizeLabel(_ sel: CGRect) -> some View {
         let above = sel.minY > 26
         return Text("\(Int(sel.width))×\(Int(sel.height))")
-            .font(.pixelHead(8))
+            .font(.system(size: 12, weight: .semibold))
             .foregroundColor(.white)
             .padding(.horizontal, 6)
             .padding(.vertical, 4)
-            .background(Color.black.opacity(0.75))
+            .surface(Color.black.opacity(0.75), radius: Pixel.smallRadius)
             .offset(x: sel.minX, y: above ? sel.minY - 24 : sel.minY + 4)
             .allowsHitTesting(false)
     }
@@ -272,7 +272,7 @@ struct ScreenshotOverlayView: View {
                        with: .color(a.color.color), style: stroke)
         case .text:
             ctx.draw(
-                Text(a.text).font(.pixelBody(screenshotTextSize)).foregroundColor(a.color.color),
+                Text(a.text).font(.system(size: screenshotTextSize, weight: .medium)).foregroundColor(a.color.color),
                 at: a.origin, anchor: .topLeading
             )
         }
@@ -298,7 +298,7 @@ struct ScreenshotOverlayView: View {
     private func textEditor(at p: CGPoint) -> some View {
         TextField("", text: $textInput)
             .textFieldStyle(.plain)
-            .font(.pixelBody(screenshotTextSize))
+            .font(.system(size: screenshotTextSize, weight: .medium))
             .foregroundColor(color.color)
             .frame(width: max(240, (selection?.maxX ?? 240) - p.x))
             .background(Color.black.opacity(0.25))
@@ -368,16 +368,16 @@ struct ScreenshotOverlayView: View {
 
             toolbarDivider
 
-            labelButton("COPY TEXT", icon: "text.viewfinder", fill: t.inset, fg: t.textPrimary) {
+            labelButton("Copy chữ", icon: "text.viewfinder", fill: t.inset, fg: t.textPrimary) {
                 guard let sel = selection else { return }
                 onAction(.ocr, sel, annotations)
             }
-            labelButton("LƯU", icon: "square.and.arrow.down", fill: t.inset, fg: t.textPrimary) {
+            labelButton("Lưu", icon: "square.and.arrow.down", fill: t.inset, fg: t.textPrimary) {
                 guard let sel = selection else { return }
                 commitTextDraft()
                 onAction(.save, sel, annotations)
             }
-            labelButton("COPY", icon: "doc.on.doc", fill: Pixel.grass, fg: .white) {
+            labelButton("Copy", icon: "doc.on.doc", fill: Pixel.accent, fg: Pixel.onAccent) {
                 guard let sel = selection else { return }
                 commitTextDraft()
                 onAction(.copy, sel, annotations)
@@ -386,8 +386,7 @@ struct ScreenshotOverlayView: View {
             iconButton("xmark", help: "Đóng (Esc)") { onCancel() }
         }
         .padding(6)
-        .background(t.panel)
-        .overlay(Rectangle().strokeBorder(t.outline, lineWidth: 2))
+        .surface(t.panel, border: t.outline, radius: 12)
         .background(
             GeometryReader { g in
                 Color.clear
@@ -398,7 +397,7 @@ struct ScreenshotOverlayView: View {
     }
 
     private var toolbarDivider: some View {
-        Rectangle().fill(t.outline.opacity(0.4)).frame(width: 2, height: 20)
+        Rectangle().fill(t.outline).frame(width: Pixel.line, height: 20)
     }
 
     private func toolButton(_ icon: String, _ value: AnnotationTool, help: String) -> some View {
@@ -408,10 +407,9 @@ struct ScreenshotOverlayView: View {
         } label: {
             Image(systemName: icon)
                 .font(.system(size: 12, weight: .bold))
-                .foregroundColor(active ? .white : t.textPrimary)
+                .foregroundColor(active ? Pixel.onAccent : t.textPrimary)
                 .frame(width: 28, height: 28)
-                .background(active ? Pixel.grass : t.inset)
-                .overlay(Rectangle().strokeBorder(t.outline, lineWidth: 2))
+                .surface(active ? Pixel.accent : t.inset)
         }
         .buttonStyle(.plain)
         .help(help)
@@ -421,13 +419,12 @@ struct ScreenshotOverlayView: View {
         Button {
             color = value
         } label: {
-            Rectangle()
+            Circle()
                 .fill(value.color)
+                .overlay(Circle().strokeBorder(t.outline, lineWidth: Pixel.line))
                 .frame(width: 16, height: 16)
-                .overlay(Rectangle().strokeBorder(t.outline, lineWidth: 2))
-                .overlay(
-                    Rectangle().strokeBorder(Color.white, lineWidth: color == value ? 2 : 0).padding(2)
-                )
+                .padding(3)
+                .overlay(Circle().strokeBorder(color == value ? t.textPrimary : .clear, lineWidth: 2))
         }
         .buttonStyle(.plain)
     }
@@ -438,8 +435,7 @@ struct ScreenshotOverlayView: View {
                 .font(.system(size: 12, weight: .bold))
                 .foregroundColor(t.textPrimary)
                 .frame(width: 28, height: 28)
-                .background(t.inset)
-                .overlay(Rectangle().strokeBorder(t.outline, lineWidth: 2))
+                .surface(t.inset)
         }
         .buttonStyle(.plain)
         .help(help)
@@ -450,26 +446,25 @@ struct ScreenshotOverlayView: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Image(systemName: icon).font(.system(size: 10, weight: .bold))
-                Text(title).font(.pixelHead(7))
+                Text(title).font(.system(size: 11, weight: .semibold))
             }
             .foregroundColor(fg)
             .padding(.horizontal, 9)
             .frame(height: 28)
-            .background(fill)
-            .overlay(Rectangle().strokeBorder(t.outline, lineWidth: 2))
+            .surface(fill)
         }
         .buttonStyle(.plain)
     }
 
     private var hintBar: some View {
-        Text("KÉO CHUỘT ĐỂ CHỌN VÙNG • ESC THOÁT")
-            .font(.pixelHead(8))
+        Text("Kéo chuột để chọn vùng · Esc để thoát")
+            .font(.system(size: 12, weight: .semibold))
             .foregroundColor(.white)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(Color.black.opacity(0.75))
-            .overlay(Rectangle().strokeBorder(Color.white.opacity(0.4), lineWidth: 1))
-            .offset(x: viewSize.width / 2 - 150, y: 14)
+            .surface(Color.black.opacity(0.75), border: Color.white.opacity(0.2), radius: 10)
+            .frame(width: viewSize.width)
+            .offset(y: 14)
             .allowsHitTesting(false)
     }
 

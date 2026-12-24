@@ -17,10 +17,10 @@ enum SelectionCounter {
     /// Đếm vùng đang bôi đen và hiện toast. Không sửa nội dung.
     static func run() {
         guard let text = readSelection(), !text.isEmpty else {
-            ToastHUD.show("CHƯA BÔI ĐEN CHỮ NÀO")
+            ToastHUD.show("Chưa bôi đen chữ nào")
             return
         }
-        ToastHUD.show(TextStats.of(text).summary.uppercased())
+        ToastHUD.show(TextStats.of(text).summary)
     }
 
     // MARK: - Đọc vùng chọn

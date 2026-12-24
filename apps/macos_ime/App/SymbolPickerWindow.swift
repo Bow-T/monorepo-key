@@ -1,10 +1,10 @@
 // SymbolPickerWindow.swift
 // ------------------------
 // BẢNG GÕ NHANH ký tự đặc biệt & emoji (picker). Bật bằng phím tắt (mặc định ⌃⇧E),
-// hiện overlay pixel-art tại con trỏ; chọn một ô -> chèn thẳng vào ô đang gõ của
+// hiện overlay tại con trỏ; chọn một ô -> chèn thẳng vào ô đang gõ của
 // app trước đó rồi đóng.
 //
-// Tái dùng: hệ design `Pixel` + `PixelPanel`/`PixelScanlines` (ClipboardHistoryWindow),
+// Tái dùng: hệ design `Pixel` + `PixelPanel` (ClipboardHistoryWindow),
 // dữ liệu `SymbolCatalog` (engine), và cách chèn qua clipboard + ⌘V như lịch sử copy
 // (đáng tin ở mọi app). KHÔNG đi qua event tap của bộ gõ.
 
@@ -99,10 +99,10 @@ struct SymbolPickerView: View {
     private var t: Pixel.Tokens { Pixel.tokens(for: colorScheme) }
 
     var body: some View {
-        PixelPanel(fill: t.panel, border: t.outline, shadow: t.shadow) {
+        PixelPanel(tokens: t) {
             VStack(spacing: 0) {
                 header
-                Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+                Rectangle().fill(t.outline).frame(height: Pixel.line)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         recentSection
@@ -115,7 +115,6 @@ struct SymbolPickerView: View {
             }
         }
         .frame(width: 360, height: 420)
-        .overlay(PixelScanlines(color: t.scanline))
         .focused($isFocused)
         .onAppear { isFocused = true }
         .onKeyPress(.escape) { onClose(); return .handled }
@@ -126,8 +125,8 @@ struct SymbolPickerView: View {
     private var recentSection: some View {
         if !recentItems.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("GẦN ĐÂY")
-                    .font(.pixelHead(7))
+                Text("Gần đây")
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(t.textMuted)
                 LazyVGrid(
                     columns: Array(repeating: GridItem(.fixed(38), spacing: 6), count: 7),
@@ -141,14 +140,14 @@ struct SymbolPickerView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            PixelWindowDots(outline: t.outline, onClose: onClose)
+            PixelCloseButton(tokens: t, onClose: onClose)
             Spacer()
-            Text("GÕ NHANH KÝ TỰ")
-                .font(.pixelHead(9))
+            Text("Gõ nhanh ký tự")
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(t.textSecondary)
             Spacer()
             // Giữ cân đối với cụm dots bên trái.
-            Color.clear.frame(width: 47, height: 1)
+            Color.clear.frame(width: PixelCloseButton.size, height: 1)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -157,8 +156,8 @@ struct SymbolPickerView: View {
     @ViewBuilder
     private func groupSection(_ group: SymbolCatalog.Group) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(group.title.uppercased())
-                .font(.pixelHead(7))
+            Text(group.title)
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundColor(t.textMuted)
             LazyVGrid(
                 columns: Array(repeating: GridItem(.fixed(38), spacing: 6), count: 7),
@@ -179,13 +178,7 @@ struct SymbolPickerView: View {
         return Text(item)
             .font(.system(size: 20))
             .frame(width: 38, height: 38)
-            .background(isHover ? t.inset : Color.clear)
-            .overlay(
-                Rectangle().strokeBorder(
-                    isHover ? Pixel.grass : t.outline.opacity(0.25),
-                    lineWidth: Pixel.borderThin
-                )
-            )
+            .surface(isHover ? t.selected : t.inset)
             .contentShape(Rectangle())
             .onHover { hovering = $0 ? hoverKey : nil }
             .onTapGesture { onPick(item) }

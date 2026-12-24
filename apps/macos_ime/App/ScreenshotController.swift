@@ -137,7 +137,7 @@ final class ScreenshotController {
             bowLog("[Screenshot] ScreenCaptureKit không trả ảnh sau \(self.captureTimeout)s — bỏ phiên.")
             self.preparingID = nil
             Task { await DisplayCaptureCache.screenCaptureKit.forget() }   // lần sau liệt kê lại
-            ToastHUD.show("CHỤP MÀN HÌNH KHÔNG PHẢN HỒI — BẤM LẠI")
+            ToastHUD.show("Chụp màn hình không phản hồi, bấm lại")
         }
         let capture = self.capture
         let startedAt = CACurrentMediaTime()
@@ -157,7 +157,7 @@ final class ScreenshotController {
                 guard let self, self.preparingID == id else { return }
                 self.preparingID = nil
                 bowLog("[Screenshot] Chụp màn hình thất bại: \(error)")
-                ToastHUD.show("CHỤP MÀN HÌNH THẤT BẠI")
+                ToastHUD.show("Chụp màn hình thất bại")
             }
         }
     }
@@ -347,7 +347,7 @@ final class ScreenshotController {
             pb.clearContents()
             pb.writeObjects([image])
             // Lịch sử Clipboard (nếu bật) tự bắt ảnh này qua vòng poll pasteboard.
-            ToastHUD.show("ĐÃ COPY ẢNH VÀO CLIPBOARD")
+            ToastHUD.show("Đã copy ảnh vào clipboard")
 
         case .save:
             let image = ScreenshotRenderer.render(
@@ -384,7 +384,7 @@ final class ScreenshotController {
             NSApp.hide(nil)
         }
         previousApp = nil
-        if saved { ToastHUD.show("ĐÃ LƯU ẢNH") }
+        if saved { ToastHUD.show("Đã lưu ảnh") }
     }
 
     // MARK: - Quyền
@@ -400,8 +400,8 @@ final class ScreenshotController {
               3. Nhấn lại phím tắt chụp màn hình.
             """,
             buttons: [
-                PixelAlertButton("ĐỂ SAU", kind: .normal) {},
-                PixelAlertButton("MỞ SYSTEM SETTINGS", kind: .primary) {
+                PixelAlertButton("Để sau", kind: .normal) {},
+                PixelAlertButton("Mở System Settings", kind: .primary) {
                     Permissions.openSettings(.screenRecording)
                 },
             ]
@@ -503,17 +503,17 @@ private final class CrosshairHostingView<Content: View>: NSHostingView<Content> 
 
 // MARK: - Toast view
 
-private struct ScreenshotToastView: View {
+/// Luôn nền tối ở cả hai chế độ sáng/tối: toast nằm đè lên app bất kỳ, nền sáng dễ chìm.
+struct ScreenshotToastView: View {
     let message: String
 
     var body: some View {
         Text(message)
-            .font(.pixelHead(8))
-            .foregroundColor(Color(hex: 0xF0E8CE))
-            .padding(.horizontal, 14)
+            .font(.system(size: 13, weight: .medium))
+            .foregroundColor(Pixel.dark.textPrimary)
+            .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            .background(Color(hex: 0x243524))
-            .overlay(Rectangle().strokeBorder(Color(hex: 0x0E1A0C), lineWidth: 2))
+            .surface(Pixel.dark.panel, border: Pixel.dark.outline, radius: 10)
             .fixedSize()
     }
 }
@@ -589,8 +589,7 @@ enum ScreenshotRenderer {
                                   width: abs(p1.x - p2.x), height: abs(p1.y - p2.y)))
 
             case .text:
-                let font = NSFont(name: Pixel.body, size: screenshotTextSize * scale)
-                    ?? NSFont.systemFont(ofSize: screenshotTextSize * scale, weight: .medium)
+                let font = NSFont.systemFont(ofSize: screenshotTextSize * scale, weight: .medium)
                 let attr = NSAttributedString(string: a.text, attributes: [
                     .font: font,
                     .foregroundColor: a.color.nsColor,

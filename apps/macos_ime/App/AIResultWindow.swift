@@ -1,6 +1,6 @@
 // AIResultWindow.swift
 // --------------------
-// POPUP KẾT QUẢ TRỢ LÝ AI — cửa sổ pixel-art (theo SymbolPickerWindow) hiện tại
+// POPUP KẾT QUẢ TRỢ LÝ AI — cửa sổ (theo SymbolPickerWindow) hiện tại
 // con trỏ. Ba trạng thái: ĐANG HỎI (spinner) → KẾT QUẢ (text + nút Copy) hoặc
 // LỖI. KHÔNG ghi đè văn bản gốc — chỉ hiển thị để người dùng đọc/copy.
 //
@@ -155,29 +155,28 @@ struct AIResultView: View {
     private var t: Pixel.Tokens { Pixel.tokens(for: colorScheme) }
 
     var body: some View {
-        PixelPanel(fill: t.panel, border: t.outline, shadow: t.shadow) {
+        PixelPanel(tokens: t) {
             VStack(spacing: 0) {
                 header
-                Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+                Rectangle().fill(t.outline).frame(height: Pixel.line)
                 bodyContent
-                Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+                Rectangle().fill(t.outline).frame(height: Pixel.line)
                 footer
             }
         }
         .frame(width: 420, height: 360)
-        .overlay(PixelScanlines(color: t.scanline))
         .onKeyPress(.escape) { onClose(); return .handled }
     }
 
     private var header: some View {
         HStack(spacing: 8) {
-            PixelWindowDots(outline: t.outline, onClose: onClose)
+            PixelCloseButton(tokens: t, onClose: onClose)
             Spacer()
-            Text("TRỢ LÝ AI")
-                .font(.pixelHead(9))
+            Text("Trợ lý AI")
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(t.textSecondary)
             Spacer()
-            Color.clear.frame(width: 47, height: 1)
+            Color.clear.frame(width: PixelCloseButton.size, height: 1)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -191,8 +190,8 @@ struct AIResultView: View {
                 Spacer()
                 ProgressView()
                     .controlSize(.large)
-                Text("ĐANG HỎI \(model.title.uppercased())…")
-                    .font(.pixelHead(8))
+                Text("Đang hỏi \(model.title)…")
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(t.textMuted)
                     .multilineTextAlignment(.center)
                 Spacer()
@@ -206,8 +205,7 @@ struct AIResultView: View {
             // khi không kích hoạt drag-to-select).
             SelectableText(
                 text: text,
-                fontName: Pixel.body,
-                fontSize: 18,
+                fontSize: 14,
                 color: NSColor(t.textPrimary)
             )
             .padding(14)
@@ -217,9 +215,9 @@ struct AIResultView: View {
                 VStack(spacing: 10) {
                     Text("⚠︎")
                         .font(.system(size: 28))
-                        .foregroundColor(Pixel.red)
+                        .foregroundColor(t.dangerText)
                     Text(msg)
-                        .font(.pixelBody(18))
+                        .font(.system(size: 14))
                         .foregroundColor(t.textPrimary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -235,30 +233,28 @@ struct AIResultView: View {
         HStack(spacing: 10) {
             // Nhãn nhắc riêng tư: chữ đã gửi ra API bên ngoài.
             Text("Gửi qua API bên ngoài")
-                .font(.pixelBody(15))
+                .font(.system(size: 12))
                 .foregroundColor(t.textMuted)
             Spacer()
             if case .result(let text) = model.state, !text.isEmpty {
                 Button(action: { continueChat(result: text) }) {
-                    Text("HỎI TIẾP →")
-                        .font(.pixelHead(8))
+                    Text("Hỏi tiếp")
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(t.textPrimary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
-                        .background(t.inset)
-                        .overlay(Rectangle().strokeBorder(t.outline, lineWidth: Pixel.borderThin))
+                        .surface(t.inset, border: t.outline)
                 }
                 .buttonStyle(.plain)
                 .help("Chuyển kết quả này thành cuộc trò chuyện nhiều lượt")
 
                 Button(action: { copy(text) }) {
-                    Text(copied ? "✓ ĐÃ COPY" : "COPY")
-                        .font(.pixelHead(8))
-                        .foregroundColor(t.textPrimary)
+                    Text(copied ? "Đã copy" : "Copy")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(Pixel.onAccent)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
-                        .background(copied ? Pixel.grass.opacity(0.35) : t.inset)
-                        .overlay(Rectangle().strokeBorder(t.outline, lineWidth: Pixel.borderThin))
+                        .surface(Pixel.accent)
                 }
                 .buttonStyle(.plain)
             }
@@ -294,7 +290,6 @@ struct AIResultView: View {
 /// hoạt drag-to-select). Cuộn dọc, tự xuống dòng theo bề rộng.
 struct SelectableText: NSViewRepresentable {
     let text: String
-    let fontName: String
     let fontSize: CGFloat
     let color: NSColor
 
@@ -322,7 +317,7 @@ struct SelectableText: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let tv = scroll.documentView as? NSTextView else { return }
-        let font = NSFont(name: fontName, size: fontSize) ?? .systemFont(ofSize: fontSize)
+        let font = NSFont.systemFont(ofSize: fontSize)
         if tv.string != text {
             tv.string = text
         }

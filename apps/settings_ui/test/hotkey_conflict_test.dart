@@ -51,11 +51,11 @@ void main() {
       theme: AppTheme.light(),
       home: SettingsPage(onToggleTheme: () {}),
     ));
-    await tester.tap(find.text('PHÍM TẮT'));
+    await tester.tap(find.text('Phím tắt'));
     await tester.pump(const Duration(milliseconds: 500)); // trang có animation lặp
 
     final recorder = find.descendant(
-      of: find.ancestor(of: find.text('PHÍM TẮT CLIPBOARD'), matching: find.byType(Row)).first,
+      of: find.ancestor(of: find.text('Phím tắt clipboard'), matching: find.byType(Row)).first,
       matching: find.byType(HotkeyRecorder),
     );
     await tester.ensureVisible(recorder);

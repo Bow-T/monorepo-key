@@ -23,7 +23,7 @@ apps/windows_ime/
 ├── tsf/                     # TEXT SERVICE TSF — chỉ build trên Windows
 │   ├── BowGoTextService.h/.cpp # ITfTextInputProcessor + key sink -> controller
 │   ├── lang_bar.h/.cpp      # nút VI/EN trên khay ngôn ngữ (ITfLangBarItemButton)
-│   ├── badge_icon.h/.cpp    # vẽ icon badge VI/EN pixel (GDI), khớp phong cách macOS
+│   ├── badge_icon.h/.cpp    # vẽ icon badge VI/EN (GDI), cùng màu với macOS
 │   ├── dll_main.cpp         # COM in-proc server + đăng ký TSF/registry
 │   └── BowGoTSF.def         # export hàm COM (DllGetClassObject...)
 └── CMakeLists.txt           # build engine+common+test (đa nền) & DLL TSF (Windows)
@@ -116,7 +116,7 @@ Cấu hình đọc từ `%APPDATA%\BowGo\settings.json` — **dùng chung** vớ
 - **Bật/tắt VI-EN**: `Ctrl + Shift + Space`, hoặc bấm nút **VI/EN** trên khay
   ngôn ngữ. (TSF `PreserveKey` cần một phím THẬT nên không dùng được tổ hợp
   chỉ-modifier ⌃⇧ như macOS.)
-- **Icon khay**: badge pixel VI (xanh lá) / EN (xám), khớp phong cách menu bar
+- **Icon khay**: badge VI (xanh chanh) / EN (be), cùng màu với menu bar
   macOS, tự đổi khi bật/tắt.
 
 ## Việc còn lại

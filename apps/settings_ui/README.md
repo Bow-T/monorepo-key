@@ -1,12 +1,12 @@
 # bow_settings — App cài đặt Bow Go (Flutter)
 
-Giao diện cấu hình bộ gõ Bow Go (phong cách pixel). App ghi cấu hình ra một file
+Giao diện cấu hình bộ gõ Bow Go. App ghi cấu hình ra một file
 JSON **dùng chung** với bộ gõ nền tảng; bộ gõ đọc & nạp lại khi file đổi.
 
 ![Trang chính app Cài đặt Bow Go](docs/home.png)
 
 *Trang chính (tab "Bộ gõ"): sidebar chuyển tab, bật/tắt bộ gõ, chọn kiểu gõ
-Telex/VNI, kiểu bỏ dấu… Toàn bộ theo phong cách pixel "Retro RPG Edition".*
+Telex/VNI, kiểu bỏ dấu… Giao diện Guildhall, sáng / tối theo hệ thống.*
 
 | Tab Phím tắt — cấu hình Trợ lý AI | Tab Chuyển mã |
 |---|---|
@@ -60,7 +60,7 @@ app Flutter này kiêm luôn — chạy nền dưới **khay hệ thống** ([Wi
   modifier (tổ hợp chỉ-modifier ⌃⇧ không dùng được cho hotkey toàn cục).
 - **Lịch sử clipboard** ([ClipboardHistoryService]): poll clipboard mỗi 800ms,
   lưu text + ảnh, bền hoá vào `%APPDATA%\BowGo\clipboard_history.json`. Overlay
-  pixel ([ClipboardHistoryOverlay]) hiện danh sách, bấm để dán lại.
+  ([ClipboardHistoryOverlay]) hiện danh sách, bấm để dán lại.
 - **Chụp màn hình** ([ScreenshotService]): chọn vùng, lưu PNG + copy clipboard.
   (Chú thích/OCR như bản macOS để lộ trình sau.)
 
