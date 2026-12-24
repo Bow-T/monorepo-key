@@ -9,7 +9,7 @@
 //   2. Đọc vùng chọn (AX -> clipboard fallback, tái dùng pattern SelectionCounter).
 //   3. Với "Hỏi tự do": hỏi thêm câu prompt qua NSAlert.
 //   4. Gọi provider (Claude/OpenAI) — key lấy từ Keychain.
-//   5. Hiện kết quả trong AIResultWindow (popup pixel-art + nút Copy).
+//   5. Hiện kết quả trong AIResultWindow (popup + nút Copy).
 //
 // KHÔNG ghi đè văn bản gốc — chỉ hiển thị. Văn bản bôi đen ĐƯỢC GỬI RA API BÊN
 // NGOÀI (Anthropic/OpenAI); UI có ghi rõ điều này cho người dùng biết.
@@ -47,17 +47,17 @@ enum AIAssistantService {
         // Trì hoãn ngắn để focus kịp trả về, rồi đọc vùng chọn.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
             guard let selection = readSelection(), !selection.isEmpty else {
-                ToastHUD.show("CHƯA BÔI ĐEN CHỮ NÀO")
+                ToastHUD.show("Chưa bôi đen chữ nào")
                 return
             }
 
             // Key phải có trước khi hỏi gì thêm.
             guard AIKeychain.hasKey(config.provider) else {
-                ToastHUD.show("CHƯA NHẬP API KEY — VÀO CÀI ĐẶT")
+                ToastHUD.show("Chưa nhập API key. Nhập ở menu Bow Go")
                 return
             }
 
-            // Hỏi tự do: xin câu hỏi qua hộp thoại pixel-art (bất đồng bộ). Các thao
+            // Hỏi tự do: xin câu hỏi qua hộp thoại riêng (bất đồng bộ). Các thao
             // tác khác: chạy luôn.
             if operation.needsUserPrompt {
                 AIKeyPromptWindow.presentAsk { prompt in
@@ -76,7 +76,7 @@ enum AIAssistantService {
         let provider = config.provider
         let model = config.activeModel
         guard let apiKey = AIKeychain.read(provider), !apiKey.isEmpty else {
-            ToastHUD.show("CHƯA NHẬP API KEY — VÀO CÀI ĐẶT")
+            ToastHUD.show("Chưa nhập API key. Nhập ở menu Bow Go")
             return
         }
 
@@ -88,7 +88,7 @@ enum AIAssistantService {
             )
         } catch {
             let msg = (error as? AIError)?.vietnameseMessage ?? "Không dựng được yêu cầu."
-            ToastHUD.show(msg.uppercased())
+            ToastHUD.show(msg)
             return
         }
 

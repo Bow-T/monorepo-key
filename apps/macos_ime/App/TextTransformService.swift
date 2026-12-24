@@ -103,7 +103,7 @@ enum TextTransformService {
     /// Chỉ để kết quả trong clipboard khi không thay được tại chỗ.
     @discardableResult
     static func run(_ transform: Transform) -> Result {
-        let label = transform.title.uppercased()
+        let label = transform.title
 
         // Ưu tiên đường AX (đọc/ghi thẳng vùng chọn, không cần giả lập phím).
         switch transformViaAX(transform) {
@@ -112,14 +112,14 @@ enum TextTransformService {
             return .success(transform)
 
         case .empty:
-            ToastHUD.show("CHƯA BÔI ĐEN CHỮ NÀO")
+            ToastHUD.show("Chưa bôi đen chữ nào")
             return .emptySelection
 
         case .copiedNotReplaced:
             // Kết quả đã nằm trong clipboard. KHÔNG thử ⌘C/⌘V: ở Terminal, Slack…
             // ⌘V sẽ dán kết quả vào dấu nhắc shell / ô soạn tin thay vì vùng chọn.
             // Người dùng tự ⌘V vào chỗ muốn.
-            ToastHUD.show("✓ \(label) · ĐÃ CHÉP (KHÔNG SỬA TẠI CHỖ)")
+            ToastHUD.show("✓ \(label) · đã chép vào clipboard (không sửa tại chỗ được)")
             return .success(transform)
 
         case .unavailable:
@@ -128,7 +128,7 @@ enum TextTransformService {
                 ToastHUD.show("✓ \(label)")
                 return .success(transform)
             }
-            ToastHUD.show("KHÔNG BIẾN ĐỔI ĐƯỢC VÙNG CHỌN")
+            ToastHUD.show("Không biến đổi được vùng chọn")
             return .failed
         }
     }

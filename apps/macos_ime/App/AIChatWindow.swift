@@ -1,6 +1,6 @@
 // AIChatWindow.swift
 // ------------------
-// CỬA SỔ TRÒ CHUYỆN với Trợ lý AI — pixel-art (khớp AIResultWindow), NHIỀU LƯỢT
+// CỬA SỔ TRÒ CHUYỆN với Trợ lý AI (khớp AIResultWindow), NHIỀU LƯỢT
 // hỏi–đáp và LƯU LỊCH SỬ nhiều cuộc (giống ChatGPT).
 //
 // Bố cục:
@@ -95,8 +95,8 @@ final class AIChatWindow: NSPanel {
 
     private var model: AIChatModel
 
-    /// Kích thước cố định (khối pixel vuông, không dùng titlebar/resize native để
-    /// giữ đồng bộ phong cách với các dialog pixel khác — SymbolPicker/ClipboardHistory).
+    /// Kích thước cố định (không dùng titlebar/resize native để
+    /// giữ đồng bộ phong cách với các dialog khác — SymbolPicker/ClipboardHistory).
     static let winSize = NSSize(width: 760, height: 560)
 
     init(model: AIChatModel) {
@@ -163,19 +163,18 @@ struct AIChatView: View {
     private var t: Pixel.Tokens { Pixel.tokens(for: colorScheme) }
 
     var body: some View {
-        PixelPanel(fill: t.panel, border: t.outline, shadow: t.shadow) {
+        PixelPanel(tokens: t) {
             VStack(spacing: 0) {
                 header
-                Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+                Rectangle().fill(t.outline).frame(height: Pixel.line)
                 HStack(spacing: 0) {
                     sidebar
-                    Rectangle().fill(t.outline).frame(width: Pixel.borderThin)
+                    Rectangle().fill(t.outline).frame(width: Pixel.line)
                     conversation
                 }
             }
         }
         .frame(width: AIChatWindow.winSize.width, height: AIChatWindow.winSize.height)
-        .overlay(PixelScanlines(color: t.scanline))
         .onExitCommand { onClose() }
         .onAppear { inputFocused = true }
     }
@@ -184,13 +183,13 @@ struct AIChatView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            PixelWindowDots(outline: t.outline, onClose: onClose)
+            PixelCloseButton(tokens: t, onClose: onClose)
             Spacer()
-            Text("TRÒ CHUYỆN VỚI AI")
-                .font(.pixelHead(9))
+            Text("Trò chuyện với AI")
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(t.textSecondary)
             Spacer()
-            Color.clear.frame(width: 47, height: 1)
+            Color.clear.frame(width: PixelCloseButton.size, height: 1)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -201,18 +200,17 @@ struct AIChatView: View {
     private var sidebar: some View {
         VStack(spacing: 0) {
             Button(action: newChat) {
-                Text("+ CUỘC MỚI")
-                    .font(.pixelHead(8))
-                    .foregroundColor(t.textPrimary)
+                Text("Cuộc trò chuyện mới")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Pixel.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
-                    .background(Pixel.grass.opacity(0.35))
-                    .overlay(Rectangle().strokeBorder(t.outline, lineWidth: Pixel.borderThin))
+                    .surface(Pixel.accent)
             }
             .buttonStyle(.plain)
             .padding(10)
 
-            Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+            Rectangle().fill(t.outline).frame(height: Pixel.line)
 
             ScrollView {
                 LazyVStack(spacing: 6) {
@@ -223,12 +221,12 @@ struct AIChatView: View {
                 .padding(8)
             }
 
-            Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+            Rectangle().fill(t.outline).frame(height: Pixel.line)
 
             // Xoá hết lịch sử (2 nhịp xác nhận).
             Button(action: clearAllTapped) {
-                Text(confirmClearAll ? "XÁC NHẬN XOÁ HẾT?" : "XOÁ HẾT LỊCH SỬ")
-                    .font(.pixelHead(7))
+                Text(confirmClearAll ? "Bấm lần nữa để xoá hết" : "Xoá hết lịch sử")
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(confirmClearAll ? .white : t.textMuted)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 9)
@@ -244,7 +242,7 @@ struct AIChatView: View {
         return HStack(spacing: 4) {
             Button(action: { openThread(thread) }) {
                 Text(thread.title.isEmpty ? "Cuộc trò chuyện mới" : thread.title)
-                    .font(.pixelBody(15))
+                    .font(.system(size: 12))
                     .foregroundColor(isCurrent ? t.textPrimary : t.textSecondary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -253,7 +251,7 @@ struct AIChatView: View {
 
             Button(action: { deleteThread(thread) }) {
                 Text("✕")
-                    .font(.pixelBody(14))
+                    .font(.system(size: 12))
                     .foregroundColor(t.textMuted)
             }
             .buttonStyle(.plain)
@@ -261,12 +259,7 @@ struct AIChatView: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(isCurrent ? t.inset : Color.clear)
-        .overlay(
-            Rectangle().strokeBorder(
-                isCurrent ? t.outline : Color.clear, lineWidth: Pixel.borderThin
-            )
-        )
+        .surface(isCurrent ? t.selected : .clear)
     }
 
     // MARK: Conversation — lượt hỏi/đáp + ô nhập
@@ -274,7 +267,7 @@ struct AIChatView: View {
     private var conversation: some View {
         VStack(spacing: 0) {
             messageList
-            Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+            Rectangle().fill(t.outline).frame(height: Pixel.line)
             inputBar
         }
         .frame(maxWidth: .infinity)
@@ -321,10 +314,10 @@ struct AIChatView: View {
     private var emptyState: some View {
         VStack(spacing: 8) {
             Text("Bắt đầu trò chuyện")
-                .font(.pixelHead(9))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(t.textSecondary)
             Text("Gõ câu hỏi bên dưới rồi nhấn Gửi (hoặc Enter).")
-                .font(.pixelBody(16))
+                .font(.system(size: 13))
                 .foregroundColor(t.textMuted)
         }
         .frame(maxWidth: .infinity)
@@ -336,39 +329,49 @@ struct AIChatView: View {
         return HStack {
             if isUser { Spacer(minLength: 40) }
             VStack(alignment: .leading, spacing: 4) {
-                Text(isUser ? "BẠN" : "AI")
-                    .font(.pixelHead(7))
-                    .foregroundColor(t.textMuted)
+                Text(isUser ? "Bạn" : "AI")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(Self.bubbleColors(isUser: isUser, t).label)
                 SelectableText(
                     text: msg.text,
-                    fontName: Pixel.body,
-                    fontSize: 17,
+                    fontSize: Self.messageFontSize,
                     color: NSColor(t.textPrimary)
                 )
                 .frame(minHeight: bubbleHeight(msg.text), alignment: .topLeading)
             }
             .padding(10)
-            .background(isUser ? Pixel.grass.opacity(0.25) : t.inset)
-            .overlay(Rectangle().strokeBorder(t.outline, lineWidth: Pixel.borderThin))
+            .surface(Self.bubbleColors(isUser: isUser, t).fill)
             .frame(maxWidth: 460, alignment: .leading)
             if !isUser { Spacer(minLength: 40) }
         }
         .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
     }
 
-    /// Ước lượng chiều cao ô text theo độ dài (SelectableText cuộn được nhưng ta
-    /// muốn bong bóng cao vừa đủ, không cuộn nội bộ với đoạn ngắn).
+    /// Màu nhãn người gửi + nền bong bóng (nền của người dùng là màu nhấn pha loãng lên panel).
+    static func bubbleColors(isUser: Bool, _ t: Pixel.Tokens) -> (label: Color, fill: Color) {
+        isUser ? (t.textSecondary, Pixel.accent.opacity(0.25)) : (t.textMuted, t.inset)
+    }
+
+    private static let messageFontSize: CGFloat = 13
+    /// Bề rộng chữ trong bong bóng: khung 460 trừ lề 10 mỗi bên.
+    private static let messageTextWidth: CGFloat = 440
+
+    /// Chiều cao thật của đoạn chữ (SelectableText cuộn được nhưng ta muốn bong bóng cao
+    /// vừa đủ, không cuộn nội bộ với đoạn ngắn).
     private func bubbleHeight(_ text: String) -> CGFloat {
-        let lines = text.reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
-        let approxWrapped = max(1, (text.count / 52) + lines)
-        return min(CGFloat(approxWrapped) * 22 + 4, 320)
+        let height = (text as NSString).boundingRect(
+            with: NSSize(width: Self.messageTextWidth, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: NSFont.systemFont(ofSize: Self.messageFontSize)]
+        ).height
+        return min(ceil(height) + 4, 320)
     }
 
     private var sendingRow: some View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
-            Text("AI ĐANG TRẢ LỜI…")
-                .font(.pixelHead(7))
+            Text("AI đang trả lời…")
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundColor(t.textMuted)
         }
         .padding(.vertical, 4)
@@ -376,16 +379,15 @@ struct AIChatView: View {
 
     private func errorRow(_ msg: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Text("⚠︎").foregroundColor(Pixel.red)
+            Text("⚠︎").foregroundColor(t.dangerText)
             Text(msg)
-                .font(.pixelBody(16))
+                .font(.system(size: 13))
                 .foregroundColor(t.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Pixel.red.opacity(0.12))
-        .overlay(Rectangle().strokeBorder(Pixel.red, lineWidth: Pixel.borderThin))
+        .surface(Pixel.red.opacity(0.12), border: Pixel.red.opacity(0.5))
     }
 
     private var inputBar: some View {
@@ -393,8 +395,7 @@ struct AIChatView: View {
             ChatInputField(
                 text: $draft,
                 placeholder: "Nhập câu hỏi… (Enter để gửi, ⇧Enter xuống dòng)",
-                fontName: Pixel.body,
-                fontSize: 18,
+                fontSize: 14,
                 textColor: NSColor(t.textPrimary),
                 placeholderColor: NSColor(t.textMuted),
                 onSubmit: send
@@ -402,18 +403,16 @@ struct AIChatView: View {
             .frame(minHeight: 40, maxHeight: 96)
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .background(t.inset)
-            .overlay(Rectangle().strokeBorder(t.outline, lineWidth: Pixel.borderThin))
+            .surface(t.inset, border: t.outline)
             .focused($inputFocused)
 
             Button(action: send) {
-                Text("GỬI")
-                    .font(.pixelHead(8))
-                    .foregroundColor(t.textPrimary)
+                Text("Gửi")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(canSend ? Pixel.onAccent : t.textMuted)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 11)
-                    .background(canSend ? Pixel.grass.opacity(0.4) : t.inset)
-                    .overlay(Rectangle().strokeBorder(t.outline, lineWidth: Pixel.borderThin))
+                    .surface(canSend ? Pixel.accent : t.inset)
             }
             .buttonStyle(.plain)
             .disabled(!canSend)
@@ -492,7 +491,6 @@ struct AIChatView: View {
 struct ChatInputField: NSViewRepresentable {
     @Binding var text: String
     let placeholder: String
-    let fontName: String
     let fontSize: CGFloat
     let textColor: NSColor
     var placeholderColor: NSColor = .secondaryLabelColor
@@ -518,9 +516,9 @@ struct ChatInputField: NSViewRepresentable {
         tv.autoresizingMask = [.width]
         tv.textContainer?.widthTracksTextView = true
         tv.textContainer?.lineFragmentPadding = 0
-        tv.font = NSFont(name: fontName, size: fontSize) ?? .systemFont(ofSize: fontSize)
+        tv.font = NSFont.systemFont(ofSize: fontSize)
         tv.textColor = textColor
-        tv.insertionPointColor = textColor       // con trỏ khớp màu chữ pixel
+        tv.insertionPointColor = textColor       // con trỏ khớp màu chữ
         tv.placeholder = placeholder
         tv.placeholderColor = placeholderColor
 
@@ -531,7 +529,7 @@ struct ChatInputField: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let tv = scroll.documentView as? SubmitTextView else { return }
-        let font = NSFont(name: fontName, size: fontSize) ?? .systemFont(ofSize: fontSize)
+        let font = NSFont.systemFont(ofSize: fontSize)
         if tv.string != text {
             tv.string = text
         }
@@ -557,7 +555,7 @@ struct ChatInputField: NSViewRepresentable {
 }
 
 /// NSTextView bắt Enter (không Shift) = gửi; ⇧Enter/⌥Enter = xuống dòng bình thường.
-/// Vẽ PLACEHOLDER pixel (mờ) khi rỗng — NSTextView không có placeholder sẵn.
+/// Vẽ PLACEHOLDER (mờ) khi rỗng — NSTextView không có placeholder sẵn.
 final class SubmitTextView: NSTextView {
     var onSubmit: (() -> Void)?
     var placeholder: String = ""
@@ -578,7 +576,7 @@ final class SubmitTextView: NSTextView {
         super.draw(dirtyRect)
         guard string.isEmpty, !placeholder.isEmpty else { return }
         let attrs: [NSAttributedString.Key: Any] = [
-            .font: font ?? NSFont.systemFont(ofSize: 18),
+            .font: font ?? NSFont.systemFont(ofSize: 14),
             .foregroundColor: placeholderColor,
         ]
         let inset = textContainerInset

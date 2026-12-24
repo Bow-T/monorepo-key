@@ -81,21 +81,21 @@ enum SecureInput {
     }
 
     /// Cách gỡ chắc nhất: app thật sự giữ tự nhả.
-    private static let quitHolderStep = "thoát app vừa nhập mật khẩu (trình duyệt, 1Password, Terminal…)"
+    private static let quitHolderStep = "Thoát app vừa nhập mật khẩu (trình duyệt, 1Password, Terminal…)"
 
     /// Các bước gỡ hiển thị cho người dùng (toast + menu), chắc nhất trước. Mỗi bước
-    /// một dòng: menu pixel và toast không tự xuống dòng, câu dài kéo cả khung rộng ra.
+    /// một dòng: menu và toast không tự xuống dòng, câu dài kéo cả khung rộng ra.
     static let fixSteps = [
         "1. \(quitHolderStep)",
-        "2. vẫn kẹt: khoá màn hình rồi mở bằng mật khẩu",
-        "3. vẫn kẹt nữa: đăng xuất",
+        "2. Vẫn kẹt: khoá màn hình rồi mở bằng mật khẩu",
+        "3. Vẫn kẹt nữa: đăng xuất",
     ]
 
     /// Mở khoá màn hình xong mà vẫn bật: bước khoá màn hình vừa thử rồi, không gợi lại.
     static let afterUnlockSteps = [
-        "khoá màn hình không gỡ được lần này",
+        "Khoá màn hình không gỡ được lần này",
         "1. \(quitHolderStep)",
-        "2. vẫn kẹt: đăng xuất",
+        "2. Vẫn kẹt: đăng xuất",
     ]
 
     /// `SACLockScreenImmediate` (login.framework, private) — hàm mà mục "Khoá màn hình"

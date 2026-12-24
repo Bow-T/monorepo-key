@@ -1,14 +1,14 @@
 // PixelMenuWindow.swift
 // ---------------------
-// MENU pixel-art dùng chung — thay cho NSMenu mặc định (nền trắng bo góc, font hệ
-// thống) vốn lạc phong cách. Dựng bằng NSPanel borderless + SwiftUI, tái dùng hệ
-// design `Pixel` (PixelPanel/PixelScanlines/PixelWindowDots) giống SymbolPicker &
-// AIResultWindow. Hiện tại con trỏ; đóng khi click ra ngoài / Esc.
+// MENU dùng chung — thay cho NSMenu mặc định để cùng một diện mạo với các cửa sổ khác.
+// Dựng bằng NSPanel borderless + SwiftUI, tái dùng hệ design `Pixel`/`PixelPanel` giống
+// SymbolPicker & AIResultWindow. Hiện tại con trỏ; đóng khi click ra ngoài / Esc.
 //
-// Hỗ trợ 3 loại dòng:
+// Hỗ trợ 4 loại dòng:
 //   • .item     — mục bấm được (có icon SF Symbol tuỳ chọn, checkmark tuỳ chọn)
 //   • .separator— đường kẻ ngang
 //   • .header   — nhãn nhóm (không bấm được)
+//   • .segmented— các lựa chọn loại trừ nhau nằm cạnh nhau, ô `checked` nổi lên
 // Mục có `submenu` sẽ mở một PixelMenuWindow con ngay bên cạnh (menu lồng).
 //
 // Dùng: PixelMenuWindow.present(title:, items:) — mỗi item mang action đóng gói.
@@ -19,16 +19,16 @@ import AppKit
 
 // MARK: - Mô tả dòng menu
 
-/// Một dòng trong menu pixel. Dùng factory `.item/.header/.separator` cho gọn.
+/// Một dòng trong menu. Dùng factory `.item/.header/.separator` cho gọn.
 struct PixelMenuItem: Identifiable {
     let id = UUID()
-    enum Kind { case item, header, separator }
+    enum Kind { case item, header, separator, segmented }
     var kind: Kind
     var title: String
     var symbol: String?          // tên SF Symbol (nil = không icon)
     var checked: Bool            // hiện dấu ✓ bên phải
     var enabled: Bool
-    var submenu: [PixelMenuItem]?// nếu có -> mục mở menu con
+    var submenu: [PixelMenuItem]?// nếu có -> mục mở menu con (.segmented: các ô)
     var action: (() -> Void)?    // hành động khi bấm (nil cho header/separator/submenu)
 
     static func item(_ title: String,
@@ -50,6 +50,11 @@ struct PixelMenuItem: Identifiable {
     static func header(_ title: String) -> PixelMenuItem {
         PixelMenuItem(kind: .header, title: title, symbol: nil, checked: false,
                       enabled: false, submenu: nil, action: nil)
+    }
+
+    static func segmented(_ options: [PixelMenuItem]) -> PixelMenuItem {
+        PixelMenuItem(kind: .segmented, title: "", symbol: nil, checked: false,
+                      enabled: true, submenu: options, action: nil)
     }
 
     static var separator: PixelMenuItem {
@@ -188,8 +193,7 @@ final class PixelMenuWindow: NSPanel {
             },
             onCloseSubmenus: {
                 PixelMenuWindow.closeSubmenus(deeperThan: depth)
-            },
-            onClose: { PixelMenuWindow.closeAll(restoreFocus: true) }
+            }
         ))
         self.contentView = content
         self.isFloatingPanel = true
@@ -225,6 +229,10 @@ final class PixelMenuWindow: NSPanel {
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    /// Esc đóng menu. Bắt ở cửa sổ vì `.onKeyPress` của SwiftUI chỉ chạy khi có view đang
+    /// giữ focus, mà menu không có ô nào nhận focus.
+    override func cancelOperation(_ sender: Any?) { PixelMenuWindow.closeAll(restoreFocus: true) }
 
     /// Đặt menu gốc quanh con trỏ, kẹp trong màn hình.
     private func showAtCursor() {
@@ -286,7 +294,6 @@ struct PixelMenuView: View {
     let onSubmenu: (String, [PixelMenuItem], NSRect) -> Void
     /// Đóng các menu con sâu hơn (khi hover sang mục không có submenu).
     var onCloseSubmenus: () -> Void = {}
-    let onClose: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var hovering: UUID? = nil
@@ -301,10 +308,10 @@ struct PixelMenuView: View {
     @State private var hostWindow: NSWindow? = nil
 
     var body: some View {
-        PixelPanel(fill: t.panel, border: t.outline, shadow: t.shadow) {
+        PixelPanel(tokens: t) {
             VStack(spacing: 0) {
                 header
-                Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+                Rectangle().fill(t.outline).frame(height: Pixel.line)
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(items) { row($0) }
                 }
@@ -313,23 +320,16 @@ struct PixelMenuView: View {
         }
         .fixedSize()
         .background(WindowAccessor { hostWindow = $0 })
-        .overlay(PixelScanlines(color: t.scanline))
-        .onKeyPress(.escape) { onClose(); return .handled }
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
-            PixelWindowDots(outline: t.outline, onClose: onClose)
-            Spacer(minLength: 12)
-            Text(title.uppercased())
-                .font(.pixelHead(9))
-                .foregroundColor(t.textSecondary)
-                .lineLimit(1)
-            Spacer(minLength: 12)
-            Color.clear.frame(width: 47, height: 1)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        Text(title)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundColor(t.textPrimary)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
     }
 
     @ViewBuilder
@@ -337,19 +337,46 @@ struct PixelMenuView: View {
         switch item.kind {
         case .separator:
             Rectangle()
-                .fill(t.outline.opacity(0.25))
-                .frame(height: Pixel.borderThin)
+                .fill(t.outline)
+                .frame(height: Pixel.line)
                 .padding(.vertical, 5)
                 .padding(.horizontal, 4)
         case .header:
-            Text(item.title.uppercased())
-                .font(.pixelHead(7))
+            Text(item.title)
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundColor(t.textMuted)
                 .padding(.horizontal, 10)
                 .padding(.top, 8)
                 .padding(.bottom, 4)
         case .item:
             itemRow(item)
+        case .segmented:
+            segmentedRow(item.submenu ?? [])
+        }
+    }
+
+    private func segmentedRow(_ options: [PixelMenuItem]) -> some View {
+        HStack(spacing: 0) {
+            ForEach(options) { option in
+                Text(option.title)
+                    .font(.system(size: 13, weight: option.checked ? .semibold : .regular))
+                    .foregroundColor(option.checked ? t.textPrimary : t.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .surface(option.checked ? t.segment : .clear, radius: Pixel.smallRadius)
+                    .contentShape(Rectangle())
+                    .onTapGesture { if let action = option.action { onRun(action) } }
+                    .accessibilityAddTraits(option.checked ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .padding(3)
+        .surface(t.inset, border: t.outline)
+        .padding(.horizontal, 4)
+        .padding(.bottom, 4)
+        .onHover { inside in
+            guard inside else { return }
+            openedSubmenuFor = nil
+            onCloseSubmenus()
         }
     }
 
@@ -368,7 +395,7 @@ struct PixelMenuView: View {
                 Color.clear.frame(width: 16, height: 1)
             }
             Text(item.title)
-                .font(.pixelBody(17))
+                .font(.system(size: 13))
                 .foregroundColor(item.enabled ? (isHover ? t.textPrimary : t.textSecondary)
                                               : t.textMuted)
                 .lineLimit(1)
@@ -376,7 +403,7 @@ struct PixelMenuView: View {
             if item.checked {
                 Image(systemName: "checkmark")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(Pixel.grass)
+                    .foregroundColor(t.accentText)
             }
             if hasSub {
                 Image(systemName: "chevron.right")
@@ -387,13 +414,7 @@ struct PixelMenuView: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .frame(minWidth: 220, alignment: .leading)
-        .background(isHover ? t.inset : Color.clear)
-        .overlay(
-            Rectangle().strokeBorder(
-                isHover ? Pixel.grass : Color.clear,
-                lineWidth: Pixel.borderThin
-            )
-        )
+        .surface(isHover && item.enabled ? t.selected : .clear, radius: Pixel.smallRadius)
         .contentShape(Rectangle())
         // Ghi lại rect của dòng (toạ độ màn hình) để mở submenu cạnh nó.
         .background(

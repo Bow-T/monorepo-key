@@ -10,8 +10,7 @@ namespace bowgo {
 
 namespace {
 
-// Lưới glyph pixel 5 hàng — TRÙNG bản macOS (AppDelegate.pixelGlyphs) để đồng
-// nhất phong cách. 1 = pixel bật.
+// Lưới glyph 5 hàng: icon 16px quá nhỏ để vẽ font qua GDI cho rõ. 1 = pixel bật.
 struct Glyph {
     int width;
     const unsigned char (*rows)[5];  // [width] cột mỗi hàng, 5 hàng
@@ -38,10 +37,10 @@ bool GlyphFor(char c, int* width, const unsigned char (**rows)[5]) {
     }
 }
 
-// Bật một pixel màu trắng (kênh alpha 255) tại (x,y) trong đệm BGRA.
-void PutWhite(std::vector<DWORD>& px, int side, int x, int y) {
+// Bật một pixel màu chữ (#1B1B18, đục) tại (x,y) trong đệm BGRA.
+void PutInk(std::vector<DWORD>& px, int side, int x, int y) {
     if (x < 0 || y < 0 || x >= side || y >= side) return;
-    px[y * side + x] = 0xFFFFFFFF;  // ARGB: trắng đục
+    px[y * side + x] = 0xFF1B1B18;  // ARGB
 }
 
 }  // namespace
@@ -52,8 +51,9 @@ HICON CreateBadgeIcon(bool vietnamese, int side) {
     // Đệm màu BGRA (premultiplied alpha) cho bitmap 32-bit top-down.
     std::vector<DWORD> pixels(static_cast<size_t>(side) * side, 0);
 
-    // Màu nền badge (ARGB đục). VI = xanh grass #5DA130; EN = xám.
-    DWORD bg = vietnamese ? 0xFF5DA130 : 0xFF999999;
+    // Màu nền badge (ARGB đục). VI = xanh chanh #B8F03C; EN = be #DFDDD3
+    // (trùng Pixel.accent / Pixel.light.selected bên macOS).
+    DWORD bg = vietnamese ? 0xFFB8F03C : 0xFFDFDDD3;
 
     // Nền bo góc đơn giản: bỏ 4 pixel góc để trông "bo" (đủ với icon nhỏ).
     for (int y = 0; y < side; ++y) {
@@ -91,7 +91,7 @@ HICON CreateBadgeIcon(bool vietnamese, int side) {
     int ox = (side - usedW) / 2;
     int oy = (side - usedH) / 2;
 
-    // Vẽ từng glyph (trắng), hàng 0 ở đỉnh.
+    // Vẽ từng glyph, hàng 0 ở đỉnh.
     int colBase = 0;
     for (int i = 0; i < 2; ++i) {
         for (int r = 0; r < glyphH; ++r) {
@@ -99,7 +99,7 @@ HICON CreateBadgeIcon(bool vietnamese, int side) {
                 if (rows[i][r][c]) {
                     for (int dy = 0; dy < cell; ++dy) {
                         for (int dx = 0; dx < cell; ++dx) {
-                            PutWhite(pixels, side, ox + (colBase + c) * cell + dx,
+                            PutInk(pixels, side, ox + (colBase + c) * cell + dx,
                                      oy + r * cell + dy);
                         }
                     }

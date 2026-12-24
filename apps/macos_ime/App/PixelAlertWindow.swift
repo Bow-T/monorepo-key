@@ -1,8 +1,8 @@
 // PixelAlertWindow.swift
 // ----------------------
-// HỘP THOẠI THÔNG BÁO / XÁC NHẬN kiểu PIXEL-ART dùng chung — thay cho NSAlert
+// HỘP THOẠI THÔNG BÁO / XÁC NHẬN dùng chung — thay cho NSAlert
 // mặc định vốn lạc phong cách. Hỗ trợ 1 hoặc 2 nút; mỗi nút có nhãn + kiểu
-// (primary tô xanh, destructive tô đỏ, thường tô xám) + callback.
+// (primary tô màu nhấn, destructive tô đỏ, thường tô nền trầm) + callback.
 //
 // Bất đồng bộ: mở cửa sổ, bấm nút -> đóng rồi gọi callback của nút đó. Dùng cho
 // "Sửa lỗi quyền?", "Đã reset quyền", "Cần quyền Ghi màn hình"…
@@ -120,29 +120,28 @@ struct PixelAlertView: View {
     private var t: Pixel.Tokens { Pixel.tokens(for: colorScheme) }
 
     var body: some View {
-        PixelPanel(fill: t.panel, border: t.outline, shadow: t.shadow) {
+        PixelPanel(tokens: t) {
             VStack(spacing: 0) {
                 header
-                Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+                Rectangle().fill(t.outline).frame(height: Pixel.line)
                 content
             }
         }
         .frame(width: 460)
-        .overlay(PixelScanlines(color: t.scanline))
         .onExitCommand { onEscape() }
     }
 
     private var header: some View {
         HStack(spacing: 8) {
-            PixelWindowDots(outline: t.outline, onClose: onEscape)
+            PixelCloseButton(tokens: t, onClose: onEscape)
             Spacer()
-            Text(title.uppercased())
-                .font(.pixelHead(9))
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(t.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Spacer()
-            Color.clear.frame(width: 47, height: 1)
+            Color.clear.frame(width: PixelCloseButton.size, height: 1)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -151,7 +150,7 @@ struct PixelAlertView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(message)
-                .font(.pixelBody(17))
+                .font(.system(size: 13))
                 .foregroundColor(t.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -167,19 +166,18 @@ struct PixelAlertView: View {
     }
 
     private func button(_ btn: PixelAlertButton) -> some View {
-        let fill: Color = switch btn.kind {
-        case .primary:     Pixel.grass.opacity(0.35)
-        case .destructive: Pixel.red.opacity(0.30)
-        case .normal:      t.inset
+        let (fill, text): (Color, Color) = switch btn.kind {
+        case .primary:     (Pixel.accent, Pixel.onAccent)
+        case .destructive: (Pixel.red, .white)
+        case .normal:      (t.inset, t.textPrimary)
         }
         return Button(action: btn.action) {
             Text(btn.label)
-                .font(.pixelHead(8))
-                .foregroundColor(t.textPrimary)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(fill)
-                .overlay(Rectangle().strokeBorder(t.outline, lineWidth: Pixel.borderThin))
+                .surface(fill)
         }
         .buttonStyle(.plain)
     }

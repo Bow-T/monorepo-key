@@ -1,6 +1,6 @@
 // clipboard_history_overlay.dart
 // ------------------------------
-// Cửa sổ overlay lịch sử clipboard (phong cách pixel) — bản Flutter của
+// Cửa sổ overlay lịch sử clipboard — bản Flutter của
 // ClipboardHistoryWindow.swift (macOS), dùng cho tính năng đồng hành Windows.
 //
 // Hiện danh sách mục đã copy (text + ảnh). Bấm một mục -> đưa lại lên clipboard
@@ -65,7 +65,8 @@ class _ClipboardHistoryOverlayState extends State<ClipboardHistoryOverlay> {
         }
         return KeyEventResult.ignored;
       },
-      child: Container(
+      // Material: route này không có Scaffold nên chữ không có style để kế thừa.
+      child: Material(
         color: t.background,
         child: Column(
           children: [
@@ -94,22 +95,28 @@ class _ClipboardHistoryOverlayState extends State<ClipboardHistoryOverlay> {
           AppSpacing.md, AppSpacing.sm, AppSpacing.md, 0),
       child: Row(
         children: [
-          PixelWindowDots(onClose: widget.onClose),
+          PixelIconButton(
+            icon: Icons.close,
+            tooltip: 'Đóng',
+            onPressed: () => widget.onClose?.call(),
+          ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
-              'LỊCH SỬ CLIPBOARD',
+              'Lịch sử clipboard',
               style: TextStyle(
-                fontFamily: AppFonts.head,
-                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
                 color: t.textPrimary,
               ),
             ),
           ),
           if (count > 0)
             PixelButton(
-              label: 'XOÁ HẾT',
+              label: 'Xoá hết',
               small: true,
+              expand: false,
+              height: 32,
               onPressed: () => _service.clear(),
             ),
         ],
@@ -122,7 +129,7 @@ class _ClipboardHistoryOverlayState extends State<ClipboardHistoryOverlay> {
     return Center(
       child: Text(
         'Chưa có gì trong lịch sử.',
-        style: TextStyle(fontFamily: AppFonts.body, fontSize: 18, color: t.textMuted),
+        style: TextStyle(fontSize: 14, color: t.textMuted),
       ),
     );
   }
@@ -135,8 +142,8 @@ class _ClipboardHistoryOverlayState extends State<ClipboardHistoryOverlay> {
         child: Row(
           children: [
             PixelBadge(
-              label: e.isImage ? 'ẢNH' : 'TEXT',
-              color: e.isImage ? t.textSecondary : AppColors.blue,
+              label: e.isImage ? 'Ảnh' : 'Text',
+              color: e.isImage ? t.textSecondary : t.accentText,
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
@@ -147,8 +154,7 @@ class _ClipboardHistoryOverlayState extends State<ClipboardHistoryOverlay> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontFamily: AppFonts.body,
-                        fontSize: 18,
+                        fontSize: 14,
                         color: t.textPrimary,
                       ),
                     ),

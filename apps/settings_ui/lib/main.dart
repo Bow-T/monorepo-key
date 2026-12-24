@@ -1,6 +1,6 @@
 // main.dart
 // ---------
-// Điểm vào app cài đặt Bow Go (Flutter). Dựng theme pixel, nạp cấu hình từ đĩa
+// Điểm vào app cài đặt Bow Go (Flutter). Dựng theme, nạp cấu hình từ đĩa
 // rồi mở màn hình cài đặt.
 //
 // Trên WINDOWS, app còn kiêm "app đồng hành": chạy nền dưới khay hệ thống, giữ
@@ -97,7 +97,8 @@ class BowSettingsApp extends StatefulWidget {
 
 class _BowSettingsAppState extends State<BowSettingsApp>
     with WidgetsBindingObserver {
-  ThemeMode _mode = ThemeMode.dark;
+  /// Theo hệ thống như các cửa sổ của bộ gõ, tới khi người dùng bấm nút sáng/tối.
+  ThemeMode _mode = ThemeMode.system;
 
   /// Đã rời màn onboarding để vào app chưa (bấm "Bắt đầu" / "Để sau").
   bool _enteredApp = false;
@@ -131,7 +132,11 @@ class _BowSettingsAppState extends State<BowSettingsApp>
 
   void _toggleTheme() {
     setState(() {
-      _mode = _mode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
+      final dark = _mode == ThemeMode.system
+          ? WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+              Brightness.dark
+          : _mode == ThemeMode.dark;
+      _mode = dark ? ThemeMode.light : ThemeMode.dark;
     });
   }
 
@@ -145,7 +150,7 @@ class _BowSettingsAppState extends State<BowSettingsApp>
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: _mode,
-      // Snap theme — không fade (đúng tinh thần pixel).
+      // Đổi sáng/tối ngay, không chuyển màu dần.
       themeAnimationDuration: const Duration(milliseconds: 1),
       home: _enteredApp
           ? SettingsPage(onToggleTheme: _toggleTheme)

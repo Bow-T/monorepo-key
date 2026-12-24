@@ -1,6 +1,6 @@
 // settings_page.dart
 // ------------------
-// Màn hình cài đặt chính của Bow Go, phong cách pixel/8-bit RPG (như Stardew Valley).
+// Màn hình cài đặt chính của Bow Go, kiểu Guildhall (xem app_theme.dart).
 // Bố cục dual-pane: Sidebar bên trái, nội dung cài đặt cuộn bên phải.
 // Tự động lưu cấu hình xuống file JSON để bộ gõ Swift đồng bộ.
 
@@ -148,53 +148,32 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final ready = s.enabled;
-    final t = context.tokens;
 
     return Scaffold(
-      body: ScanlineOverlay(
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 820, maxHeight: 600),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: PixelPanel(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Header
-                      _header(context, ready),
-                      const SizedBox(height: AppSpacing.sm),
-                      Container(height: AppBorders.thin, color: t.outline),
-                      const SizedBox(height: AppSpacing.md),
-
-                      // Body Row (Sidebar + Content Panel)
-                      Expanded(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // Left Sidebar (Navigation)
-                            _buildSidebar(context),
-                            const SizedBox(width: AppSpacing.md),
-                            // Phân tách bằng nét liền dọc
-                            Container(width: AppBorders.thin, color: t.outline),
-                            const SizedBox(width: AppSpacing.md),
-                            // Right Content Pane (Detailed Tab settings)
-                            Expanded(
-                              child: _buildContentPane(context),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: AppSpacing.md),
-                      Container(height: AppBorders.thin, color: t.outline),
-                      const SizedBox(height: AppSpacing.sm),
-                      _footer(context),
-                    ],
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _header(context, ready),
+                  const SizedBox(height: AppSpacing.md),
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildSidebar(context),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(child: _buildContentPane(context)),
+                      ],
+                    ),
                   ),
-                ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _footer(context),
+                ],
               ),
             ),
           ),
@@ -206,26 +185,14 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _header(BuildContext context, bool ready) {
     return Row(
       children: [
-        PixelPanel(
-          padding: const EdgeInsets.all(8),
-          shadowOffset: AppBorders.shadowSm,
-          fill: AppColors.blue,
-          child: const Icon(Iconsax.keyboard,
-              color: Colors.white, size: 20),
-        ),
+        const _AppBadge(),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('BOW GO',
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(fontSize: 16)),
-              const SizedBox(height: 2),
-              Text('CÀI ĐẶT BỘ GÕ · RETRO RPG EDITION',
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelSmall
-                      ?.copyWith(color: context.tokens.textMuted, fontSize: 6)),
+              Text('Bow Go', style: Theme.of(context).textTheme.titleLarge),
+              Text('Cài đặt bộ gõ', style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ),
@@ -249,17 +216,17 @@ class _SettingsPageState extends State<SettingsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildSidebarTab(SettingsTab.general, Iconsax.setting_2, 'BỘ GÕ'),
-            _buildSidebarTab(SettingsTab.shortcuts, Iconsax.flash, 'PHÍM TẮT'),
-            _buildSidebarTab(SettingsTab.clipboard, Iconsax.clipboard_text, 'CLIPBOARD'),
-            _buildSidebarTab(SettingsTab.screenshot, Iconsax.camera, 'CHỤP HÌNH'),
-            _buildSidebarTab(SettingsTab.macros, Iconsax.document_text, 'GÕ TẮT'),
-            _buildSidebarTab(SettingsTab.autocorrect, Iconsax.magicpen, 'TỰ SỬA LỖI'),
-            _buildSidebarTab(SettingsTab.convert, Iconsax.arrow_swap_horizontal, 'CHUYỂN MÃ'),
-            _buildSidebarTab(SettingsTab.stats, Iconsax.chart_2, 'THỐNG KÊ'),
-            _buildSidebarTab(SettingsTab.troubleshoot, Iconsax.setting_2, 'SỬA LỖI'),
-            _buildSidebarTab(SettingsTab.update, Iconsax.cloud_change, 'CẬP NHẬT'),
-            _buildSidebarTab(SettingsTab.about, Iconsax.info_circle, 'THÔNG TIN'),
+            _buildSidebarTab(SettingsTab.general, Iconsax.setting_2, 'Bộ gõ'),
+            _buildSidebarTab(SettingsTab.shortcuts, Iconsax.flash, 'Phím tắt'),
+            _buildSidebarTab(SettingsTab.clipboard, Iconsax.clipboard_text, 'Clipboard'),
+            _buildSidebarTab(SettingsTab.screenshot, Iconsax.camera, 'Chụp hình'),
+            _buildSidebarTab(SettingsTab.macros, Iconsax.document_text, 'Gõ tắt'),
+            _buildSidebarTab(SettingsTab.autocorrect, Iconsax.magicpen, 'Tự sửa lỗi'),
+            _buildSidebarTab(SettingsTab.convert, Iconsax.arrow_swap_horizontal, 'Chuyển mã'),
+            _buildSidebarTab(SettingsTab.stats, Iconsax.chart_2, 'Thống kê'),
+            _buildSidebarTab(SettingsTab.troubleshoot, Iconsax.setting_2, 'Sửa lỗi'),
+            _buildSidebarTab(SettingsTab.update, Iconsax.cloud_change, 'Cập nhật'),
+            _buildSidebarTab(SettingsTab.about, Iconsax.info_circle, 'Thông tin'),
           ],
         ),
       ),
@@ -273,46 +240,33 @@ class _SettingsPageState extends State<SettingsPage> {
     return PixelHover(
       onTap: () => setState(() => _activeTab = tab),
       builder: (hovering) {
-        // Pixel RPG style: chọn thì thụt lùi/nhấn xẹp shadow, hover thì dịch nhẹ sang phải.
-        final offset = selected ? 6.0 : (hovering ? 3.0 : 0.0);
-        return AnimatedContainer(
-          duration: AppMotion.fast,
-          curve: AppMotion.stepped,
-          margin: EdgeInsets.only(left: offset, bottom: AppSpacing.xs),
-          child: PixelPanel(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            shadowOffset: selected ? 0.0 : AppBorders.shadowSm,
-            fill: selected ? AppColors.blue : (hovering ? t.inset : Colors.transparent),
-            borderColor: selected ? t.outline : (hovering ? t.outline : Colors.transparent),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 14,
-                  color: selected ? Colors.white : (hovering ? t.textPrimary : t.textSecondary),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontFamily: AppFonts.head,
-                      fontSize: 8,
-                      color: selected ? Colors.white : (hovering ? t.textPrimary : t.textSecondary),
-                    ),
+        return Container(
+          margin: const EdgeInsets.only(bottom: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: surface(selected
+              ? t.selected
+              : (hovering ? t.inset : t.inset.withAlpha(0))),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: selected ? t.accentText : t.textSecondary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    fontSize: 13,
+                    color: selected || hovering
+                        ? t.textPrimary
+                        : t.textSecondary,
                   ),
                 ),
-                if (selected)
-                  const Text(
-                    '◀',
-                    style: TextStyle(
-                      fontFamily: AppFonts.head,
-                      fontSize: 8,
-                      color: Colors.white,
-                    ),
-                  ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },
@@ -322,12 +276,10 @@ class _SettingsPageState extends State<SettingsPage> {
   // ── Content Area & Tabs ─────────────────────────────────────────────────
 
   Widget _buildContentPane(BuildContext context) {
-    final t = context.tokens;
-
     return PixelPanel(
-      padding: EdgeInsets.zero,
-      fill: t.inset,
+      radius: AppRadii.panel,
       child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadii.panel),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
@@ -358,10 +310,9 @@ class _SettingsPageState extends State<SettingsPage> {
     return Text(
       text,
       style: TextStyle(
-        fontFamily: AppFonts.head,
-        fontSize: 8,
+        fontWeight: FontWeight.w600,
+        fontSize: 12,
         color: t.textSecondary,
-        letterSpacing: 0.5,
       ),
     );
   }
@@ -371,8 +322,8 @@ class _SettingsPageState extends State<SettingsPage> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Container(
-        height: AppBorders.thin,
-        color: t.outline.withValues(alpha: 0.15),
+        height: 1,
+        color: t.outline,
       ),
     );
   }
@@ -381,22 +332,20 @@ class _SettingsPageState extends State<SettingsPage> {
     final t = context.tokens;
     return PixelPanel(
       padding: const EdgeInsets.all(12),
-      fill: t.panel,
-      shadowOffset: AppBorders.shadowSm,
-      borderColor: AppColors.yellow,
+      fill: t.inset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Iconsax.info_circle, color: AppColors.yellow, size: 14),
+              Icon(Iconsax.info_circle, color: t.warning, size: 14),
               const SizedBox(width: 8),
               Text(
-                title.toUpperCase(),
-                style: const TextStyle(
-                  fontFamily: AppFonts.head,
-                  fontSize: 7,
-                  color: AppColors.yellow,
+                title,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 11,
+                  color: t.warning,
                 ),
               ),
             ],
@@ -405,10 +354,9 @@ class _SettingsPageState extends State<SettingsPage> {
           Text(
             content,
             style: TextStyle(
-              fontFamily: AppFonts.body,
-              fontSize: 15,
+              fontSize: 13,
               color: t.textSecondary,
-              height: 1.3,
+              height: 1.4,
             ),
           ),
         ],
@@ -423,10 +371,10 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _tabSectionTitle('TRẠNG THÁI BỘ GÕ'),
+        _tabSectionTitle('Trạng thái bộ gõ'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'KÍCH HOẠT BỘ GÕ',
+          title: 'Kích hoạt bộ gõ',
           subtitle: ready ? 'Đang bật gõ tiếng Việt' : 'Đang gõ tiếng Anh thô',
           control: PixelSwitch(
             value: s.enabled,
@@ -435,17 +383,17 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         _tabDivider(),
 
-        _tabSectionTitle('PHƯƠNG THỨC GÕ'),
+        _tabSectionTitle('Phương thức gõ'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'KIỂU GÕ',
+          title: 'Kiểu gõ',
           subtitle: s.method == InputMethod.telex
               ? 'aa→â, w→ư, s/f/r/x/j → dấu'
               : '6→mũ, 7→móc, 8→trăng, 1-5 → dấu',
           control: PixelSegmented<InputMethod>(
             value: s.method,
             options: const [
-              (InputMethod.telex, 'TELEX'),
+              (InputMethod.telex, 'Telex'),
               (InputMethod.vni, 'VNI'),
             ],
             onChanged: (v) => _save(s.copyWith(method: v)),
@@ -453,27 +401,26 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         _tabDivider(),
 
-        _tabSectionTitle('ĐẶT DẤU THANH'),
+        _tabSectionTitle('Đặt dấu thanh'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'CHÍNH TẢ',
+          title: 'Chính tả',
           subtitle: s.toneStyle.example,
           control: PixelSegmented<ToneStyle>(
-            color: AppColors.purple,
             value: s.toneStyle,
             options: const [
-              (ToneStyle.modern, 'HIỆN ĐẠI'),
-              (ToneStyle.old, 'KIỂU CŨ'),
+              (ToneStyle.modern, 'Hiện đại'),
+              (ToneStyle.old, 'Kiểu cũ'),
             ],
             onChanged: (v) => _save(s.copyWith(toneStyle: v)),
           ),
         ),
         _tabDivider(),
 
-        _tabSectionTitle('TÍNH NĂNG THÔNG MINH'),
+        _tabSectionTitle('Tính năng thông minh'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'KHỞI ĐỘNG CÙNG HỆ THỐNG',
+          title: 'Khởi động cùng hệ thống',
           subtitle: s.launchAtLogin
               ? 'Bộ gõ tự chạy khi đăng nhập máy'
               : 'Bật để bộ gõ tự chạy khi mở máy',
@@ -484,7 +431,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         const SizedBox(height: AppSpacing.md),
         SettingRow(
-          title: 'SMART SWITCH',
+          title: 'Smart Switch',
           subtitle: s.smartSwitch
               ? 'Tự nhớ bật/tắt cho mỗi app (${s.perApp.length} app)'
               : 'Tự nhớ trạng thái theo từng app',
@@ -495,7 +442,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         const SizedBox(height: AppSpacing.md),
         SettingRow(
-          title: 'TỰ KHÔI PHỤC',
+          title: 'Tự khôi phục',
           subtitle: s.autoRestoreEnglish
               ? 'Trả phím gốc khi gõ từ tiếng Anh không hợp lệ'
               : 'Bật để gõ "terminal", "google"… không bị lỗi',
@@ -516,27 +463,23 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _tabSectionTitle('KHU VỰC GÕ THỬ'),
+        _tabSectionTitle('Khu vực gõ thử'),
         const SizedBox(height: AppSpacing.sm),
         Container(
-          decoration: BoxDecoration(
-            color: t.panel,
-            border: Border.all(color: t.outline, width: AppBorders.thin),
-          ),
+          decoration: surface(t.inset, border: t.outline),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: TextField(
             controller: _testController,
-            cursorColor: AppColors.blue,
-            cursorWidth: 3,
+            cursorColor: t.accentText,
+            cursorWidth: 2,
             style: TextStyle(
-              fontFamily: AppFonts.body,
-              fontSize: 18,
+              fontSize: 14,
               color: t.textPrimary,
             ),
             decoration: InputDecoration(
               hintText: 'Gõ thử tiếng Việt ở đây…',
               hintStyle: TextStyle(
-                  fontFamily: AppFonts.body, color: t.textMuted),
+                  color: t.textMuted),
               border: InputBorder.none,
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -547,18 +490,14 @@ class _SettingsPageState extends State<SettingsPage> {
         Container(
           width: double.infinity,
           constraints: const BoxConstraints(minHeight: 44),
-          decoration: BoxDecoration(
-            color: AppColors.blue.withValues(alpha: 0.12),
-            border: Border.all(color: AppColors.blue, width: AppBorders.thin),
-          ),
+          decoration: surface(AppColors.accent.withValues(alpha: 0.22), border: t.accentText),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           alignment: Alignment.centerLeft,
           child: Text(
             _preview.isEmpty ? '—' : _preview,
             style: TextStyle(
-              fontFamily: AppFonts.body,
-              fontSize: 18,
-              color: _preview.isEmpty ? t.textMuted : AppColors.blueDark,
+              fontSize: 14,
+              color: _preview.isEmpty ? t.textMuted : t.accentText,
             ),
           ),
         ),
@@ -572,10 +511,10 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _tabSectionTitle('BẬT/TẮT BỘ GÕ'),
+        _tabSectionTitle('Bật/tắt bộ gõ'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'PHÍM TẮT BỘ GÕ',
+          title: 'Phím tắt bộ gõ',
           subtitle: 'Tổ hợp chuyển chế độ gõ (⌃⇧ mặc định)',
           control: HotkeyRecorder(
             hotkey: s.hotkey,
@@ -585,10 +524,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         _tabDivider(),
 
-        _tabSectionTitle('LỊCH SỬ CLIPBOARD'),
+        _tabSectionTitle('Lịch sử clipboard'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'PHÍM TẮT CLIPBOARD',
+          title: 'Phím tắt clipboard',
           subtitle: 'Mở overlay HUD lịch sử copy (^V mặc định)',
           control: HotkeyRecorder(
             hotkey: s.clipboardHistoryHotkey,
@@ -598,10 +537,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         _tabDivider(),
 
-        _tabSectionTitle('CHỤP MÀN HÌNH'),
+        _tabSectionTitle('Chụp màn hình'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'PHÍM TẮT CHỤP MÀN HÌNH',
+          title: 'Phím tắt chụp màn hình',
           subtitle: 'Chọn vùng màn hình để chụp (⌃⇧S mặc định)',
           control: HotkeyRecorder(
             hotkey: s.screenshotHotkey,
@@ -611,10 +550,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         _tabDivider(),
 
-        _tabSectionTitle('BIẾN ĐỔI CHỮ ĐÃ CHỌN'),
+        _tabSectionTitle('Biến đổi chữ đã chọn'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'BẬT BIẾN ĐỔI CHỮ',
+          title: 'Bật biến đổi chữ',
           subtitle: s.textTransformEnabled
               ? 'Bôi đen chữ → phím tắt → bỏ dấu/IN HOA/chuyển mã'
               : 'Bật để biến đổi nhanh vùng chữ đã bôi đen',
@@ -626,7 +565,7 @@ class _SettingsPageState extends State<SettingsPage> {
         if (s.textTransformEnabled) ...[
           const SizedBox(height: AppSpacing.sm),
           SettingRow(
-            title: 'PHÍM TẮT BIẾN ĐỔI CHỮ',
+            title: 'Phím tắt biến đổi chữ',
             subtitle: 'Mở bảng chọn thao tác tại con trỏ (⌃⇧T mặc định).\nKhông sửa tại chỗ được (web, PDF, Terminal) thì kết quả được chép vào clipboard.',
             control: HotkeyRecorder(
               hotkey: s.textTransformHotkey,
@@ -637,10 +576,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
         _tabDivider(),
 
-        _tabSectionTitle('GÕ NHANH KÝ TỰ & EMOJI'),
+        _tabSectionTitle('Gõ nhanh ký tự & emoji'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'BẬT BẢNG GÕ NHANH',
+          title: 'Bật bảng gõ nhanh',
           subtitle: s.symbolPickerEnabled
               ? 'Mở bảng chọn ký tự đặc biệt & emoji để chèn nhanh'
               : 'Bật để mở bảng chọn ký tự bằng phím tắt',
@@ -652,7 +591,7 @@ class _SettingsPageState extends State<SettingsPage> {
         if (s.symbolPickerEnabled) ...[
           const SizedBox(height: AppSpacing.sm),
           SettingRow(
-            title: 'PHÍM TẮT BẢNG KÝ TỰ',
+            title: 'Phím tắt bảng ký tự',
             subtitle: 'Mở bảng ký tự tại con trỏ (⌃⇧K mặc định)',
             control: HotkeyRecorder(
               hotkey: s.symbolPickerHotkey,
@@ -663,10 +602,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
         _tabDivider(),
 
-        _tabSectionTitle('DÁN STICKER (EMOJI ẢNH)'),
+        _tabSectionTitle('Dán sticker (emoji ảnh)'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'BẬT BẢNG STICKER',
+          title: 'Bật bảng sticker',
           subtitle: s.stickerPickerEnabled
               ? 'Chọn emoji ảnh để dán ẢNH vào tin nhắn/ghi chú'
               : 'Bật để mở bảng dán sticker bằng phím tắt',
@@ -678,7 +617,7 @@ class _SettingsPageState extends State<SettingsPage> {
         if (s.stickerPickerEnabled) ...[
           const SizedBox(height: AppSpacing.sm),
           SettingRow(
-            title: 'PHÍM TẮT BẢNG STICKER',
+            title: 'Phím tắt bảng sticker',
             subtitle: 'Mở bảng sticker tại con trỏ (⌃⇧J mặc định)',
             control: HotkeyRecorder(
               hotkey: s.stickerPickerHotkey,
@@ -689,10 +628,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
         _tabDivider(),
 
-        _tabSectionTitle('ĐẾM VÙNG BÔI ĐEN'),
+        _tabSectionTitle('Đếm vùng bôi đen'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'BẬT ĐẾM TỪ & KÝ TỰ',
+          title: 'Bật đếm từ & ký tự',
           subtitle: s.countSelectionEnabled
               ? 'Bôi đen → phím tắt → hiện số từ, ký tự, dòng'
               : 'Bật để đếm nhanh vùng chữ đã bôi đen',
@@ -704,7 +643,7 @@ class _SettingsPageState extends State<SettingsPage> {
         if (s.countSelectionEnabled) ...[
           const SizedBox(height: AppSpacing.sm),
           SettingRow(
-            title: 'PHÍM TẮT ĐẾM',
+            title: 'Phím tắt đếm',
             subtitle: 'Đếm vùng đang bôi đen (⌃⇧C mặc định)',
             control: HotkeyRecorder(
               hotkey: s.countSelectionHotkey,
@@ -715,10 +654,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
         _tabDivider(),
 
-        _tabSectionTitle('TRỢ LÝ AI'),
+        _tabSectionTitle('Trợ lý AI'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'BẬT TRỢ LÝ AI',
+          title: 'Bật trợ lý AI',
           subtitle: s.aiEnabled
               ? 'Bôi đen → phím tắt → dịch, tóm tắt, sửa ngữ pháp, hỏi tự do'
               : 'Cần nhập API key ở menu bar bộ gõ trước khi dùng',
@@ -730,26 +669,25 @@ class _SettingsPageState extends State<SettingsPage> {
         if (s.aiEnabled) ...[
           const SizedBox(height: AppSpacing.sm),
           SettingRow(
-            title: 'HÃNG AI',
+            title: 'Hãng AI',
             subtitle: s.aiProvider == 'openai'
                 ? 'Dùng ChatGPT (OpenAI)'
                 : 'Dùng Claude (Anthropic)',
             control: PixelSegmented<String>(
-              color: AppColors.cyan,
               value: s.aiProvider,
               options: const [
-                ('claude', 'CLAUDE'),
-                ('openai', 'CHATGPT'),
+                ('claude', 'Claude'),
+                ('openai', 'ChatGPT'),
               ],
               onChanged: (v) => _save(s.copyWith(aiProvider: v)),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
           SettingRow(
-            title: 'MODEL',
+            title: 'Model',
             subtitle: s.aiProvider == 'openai' ? s.aiOpenAIModel : s.aiClaudeModel,
             control: PixelButton(
-              label: 'SỬA',
+              label: 'Sửa',
               small: true,
               expand: false,
               height: 32,
@@ -758,7 +696,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: AppSpacing.sm),
           SettingRow(
-            title: 'PHÍM TẮT AI',
+            title: 'Phím tắt AI',
             subtitle: 'Mở bảng chọn thao tác AI (⌃⇧G mặc định)',
             control: HotkeyRecorder(
               hotkey: s.aiHotkey,
@@ -770,15 +708,16 @@ class _SettingsPageState extends State<SettingsPage> {
 
         _buildPixelInfoCard(
           context,
-          'TRỢ LÝ AI — API KEY & RIÊNG TƯ',
-          '• Nhập API key ở MENU BAR bộ gõ: biểu tượng Bow Go → Tính năng → Trợ lý AI → "Nhập API key…". Key lưu an toàn trong Keychain, KHÔNG ghi vào file cài đặt.\n'
-          '• Văn bản bạn bôi đen sẽ được GỬI tới máy chủ của hãng AI đã chọn (Anthropic/OpenAI) để xử lý.\n'
-          '• Kết quả hiện trong cửa sổ popup có nút Copy — KHÔNG ghi đè văn bản gốc.',
+          'Trợ lý AI: API key & riêng tư',
+          '• Nhập API key ở menu bar bộ gõ: biểu tượng Bow Go → Tính năng → Trợ lý AI → "Nhập API key…". Key lưu an toàn trong Keychain, không ghi vào file cài đặt.\n'
+          '• Văn bản bạn bôi đen sẽ được gửi tới máy chủ của hãng AI đã chọn (Anthropic/OpenAI) để xử lý.\n'
+          '• Kết quả hiện trong cửa sổ popup có nút Copy, không ghi đè văn bản gốc.',
         ),
 
+        const SizedBox(height: AppSpacing.sm),
         _buildPixelInfoCard(
           context,
-          'LƯU Ý VỀ PHÍM TẮT',
+          'Lưu ý về phím tắt',
           '• Phím tắt chỉ-modifier (như Ctrl+Shift) cần nhấn đúng các phím và nhả ra để kích hoạt.\n'
           '• Phím tắt có phím chữ (như Ctrl+V) cần được giữ kết hợp cùng phím chữ.\n'
           '• Nhấn Esc hoặc click bên ngoài để đóng bảng lịch sử clipboard.',
@@ -794,10 +733,10 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _tabSectionTitle('LỊCH SỬ SAO CHÉP'),
+        _tabSectionTitle('Lịch sử sao chép'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'BẬT LỊCH SỬ CLIPBOARD',
+          title: 'Bật lịch sử clipboard',
           subtitle: s.clipboardHistoryEnabled
               ? 'Lưu tạm các văn bản đã sao chép'
               : 'Bật để lưu và xem lại lịch sử copy',
@@ -808,10 +747,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         if (s.clipboardHistoryEnabled) ...[
           _tabDivider(),
-          _tabSectionTitle('GIỚI HẠN BỘ NHỚ'),
+          _tabSectionTitle('Giới hạn bộ nhớ'),
           const SizedBox(height: AppSpacing.sm),
           SettingRow(
-            title: 'SỐ MỤC TỐI ĐA',
+            title: 'Số mục tối đa',
             subtitle: 'Giới hạn tối đa (${s.clipboardHistoryLimit} mục)',
             control: Row(
               mainAxisSize: MainAxisSize.min,
@@ -830,8 +769,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Text(
                     '${s.clipboardHistoryLimit}',
                     style: TextStyle(
-                      fontFamily: AppFonts.head,
-                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
                       color: t.textPrimary,
                     ),
                   ),
@@ -851,7 +790,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _tabDivider(),
         _buildPixelInfoCard(
           context,
-          'BẢO MẬT AN TOÀN',
+          'Bảo mật an toàn',
           'Bộ gõ tự động bỏ qua các dữ liệu nhạy cảm được sao chép từ các ứng dụng quản lý mật khẩu như Keychain Access, 1Password, Bitwarden, KeePassXC... hoặc các ứng dụng đánh dấu Transient/Concealed.',
         ),
       ],
@@ -865,10 +804,10 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _tabSectionTitle('CHỤP MÀN HÌNH'),
+        _tabSectionTitle('Chụp màn hình'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'BẬT CHỤP MÀN HÌNH',
+          title: 'Bật chụp màn hình',
           subtitle: s.screenshotEnabled
               ? 'Chọn vùng, vẽ chú thích, tự copy vào clipboard'
               : 'Bật để chụp và chú thích vùng màn hình',
@@ -879,10 +818,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         if (s.screenshotEnabled) ...[
           _tabDivider(),
-          _tabSectionTitle('PHÍM TẮT'),
+          _tabSectionTitle('Phím tắt'),
           const SizedBox(height: AppSpacing.sm),
           SettingRow(
-            title: 'PHÍM TẮT CHỤP',
+            title: 'Phím tắt chụp',
             subtitle: 'Nhấn để bắt đầu chọn vùng (⌃⇧S mặc định)',
             control: HotkeyRecorder(
               hotkey: s.screenshotHotkey,
@@ -891,7 +830,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           _tabDivider(),
-          _tabSectionTitle('QUYỀN GHI MÀN HÌNH'),
+          _tabSectionTitle('Quyền ghi màn hình'),
           const SizedBox(height: AppSpacing.sm),
           if (st.known)
             _permissionRow(
@@ -905,20 +844,20 @@ class _SettingsPageState extends State<SettingsPage> {
           else
             _buildPixelInfoCard(
               context,
-              'CHƯA RÕ TRẠNG THÁI QUYỀN',
+              'Chưa rõ trạng thái quyền',
               'Hãy mở bộ gõ Bow Go ít nhất một lần để kiểm tra quyền Ghi màn hình.',
             ),
         ],
         _tabDivider(),
         _buildPixelInfoCard(
           context,
-          'CÁCH DÙNG',
+          'Cách dùng',
           '• Nhấn phím tắt rồi kéo chuột chọn vùng cần chụp.\n'
           '• Dùng thanh công cụ để vẽ: bút, mũi tên, khung, chữ.\n'
-          '• COPY (hoặc Enter): copy ảnh vào clipboard — tự lưu vào lịch sử Clipboard.\n'
-          '• COPY TEXT: mở ảnh như Preview của macOS — trỏ vào chữ (kể cả tiếng Việt), '
-          'bôi đen đoạn cần rồi ⌘C, hoặc bấm COPY HẾT.\n'
-          '• LƯU: lưu ảnh ra file PNG. Esc: thoát.\n'
+          '• Copy (hoặc Enter): copy ảnh vào clipboard — tự lưu vào lịch sử Clipboard.\n'
+          '• Copy chữ: mở ảnh như Preview của macOS — trỏ vào chữ (kể cả tiếng Việt), '
+          'bôi đen đoạn cần rồi ⌘C, hoặc bấm Copy hết.\n'
+          '• Lưu: lưu ảnh ra file PNG. Esc: thoát.\n'
           '• Mục ảnh trong lịch sử Clipboard cũng có nút copy chữ trong ảnh.',
         ),
       ],
@@ -932,10 +871,10 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _tabSectionTitle('CẤU HÌNH GÕ TẮT'),
+        _tabSectionTitle('Cấu hình gõ tắt'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'SỬ DỤNG GÕ TẮT',
+          title: 'Sử dụng gõ tắt',
           subtitle: s.macroEnabled
               ? 'Gõ từ viết tắt + Space → bung từ đầy đủ'
               : 'Bật để kích hoạt tính năng gõ tắt',
@@ -946,7 +885,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'GÕ TẮT EMOJI',
+          title: 'Gõ tắt emoji',
           subtitle: s.emojiShortcutsEnabled
               ? 'Gõ :cry: → 😢 · :fire: → 🔥 · :vn: → 🇻🇳'
               : 'Bật để gõ emoji bằng shortcode kiểu :tên:',
@@ -957,7 +896,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'HOÀN TÁC KHI BUNG',
+          title: 'Hoàn tác khi bung',
           subtitle: s.undoExpansionEnabled
               ? 'Backspace ngay sau bung → về lại chữ gốc (vn ← Việt Nam)'
               : 'Bật để Backspace hoàn tác gõ tắt/emoji/tự-sửa vừa bung',
@@ -970,12 +909,12 @@ class _SettingsPageState extends State<SettingsPage> {
           _tabDivider(),
           Row(
             children: [
-              _tabSectionTitle('DANH SÁCH MỤC GÕ TẮT'),
+              _tabSectionTitle('Danh sách mục gõ tắt'),
               const Spacer(),
               PixelButton(
-                label: 'THÊM MỚI',
+                label: 'Thêm mới',
                 icon: Iconsax.add,
-                color: AppColors.green,
+                color: AppColors.accent,
                 small: true,
                 expand: false,
                 height: 32,
@@ -991,8 +930,7 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Text(
                 '(Chưa cấu hình từ viết tắt nào)',
                 style: TextStyle(
-                  fontFamily: AppFonts.body,
-                  fontSize: 16,
+                  fontSize: 14,
                   color: t.textMuted,
                 ),
               ),
@@ -1016,10 +954,10 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _tabSectionTitle('TỰ SỬA LỖI GÕ NHANH'),
+        _tabSectionTitle('Tự sửa lỗi gõ nhanh'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'BẬT TỰ SỬA LỖI',
+          title: 'Bật tự sửa lỗi',
           subtitle: s.autoCorrect
               ? 'Gõ nhanh sai dấu tự sửa khi kết thúc từ: "giừo"→"giờ"'
               : 'Bật để tự sửa lỗi đặt dấu sai khi gõ nhanh',
@@ -1030,7 +968,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         if (s.autoCorrect) ...[
           _tabDivider(),
-          _tabSectionTitle('DANH SÁCH TỪ TỰ SỬA'),
+          _tabSectionTitle('Danh sách từ tự sửa'),
           const SizedBox(height: AppSpacing.sm),
           // Nhập/Xuất danh sách để mang sang máy khác (settings không tự
           // đồng bộ giữa các máy — mỗi máy có file riêng). Dùng Wrap để cụm
@@ -1041,18 +979,16 @@ class _SettingsPageState extends State<SettingsPage> {
             runSpacing: 8,
             children: [
               PixelButton(
-                label: 'NHẬP',
+                label: 'Nhập',
                 icon: Iconsax.import_1,
-                color: AppColors.blue,
                 small: true,
                 expand: false,
                 height: 32,
                 onPressed: () => _importAutoCorrectPairs(context),
               ),
               PixelButton(
-                label: 'XUẤT',
+                label: 'Xuất',
                 icon: Iconsax.export_1,
-                color: AppColors.stone,
                 small: true,
                 expand: false,
                 height: 32,
@@ -1061,9 +997,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     : () => _exportAutoCorrectPairs(context),
               ),
               PixelButton(
-                label: 'THÊM MỚI',
+                label: 'Thêm mới',
                 icon: Iconsax.add,
-                color: AppColors.green,
+                color: AppColors.accent,
                 small: true,
                 expand: false,
                 height: 32,
@@ -1075,7 +1011,7 @@ class _SettingsPageState extends State<SettingsPage> {
           Text(
             'Gõ ra từ bên trái → tự thay bằng từ bên phải. Sửa/xoá tuỳ ý.',
             style: TextStyle(
-                fontFamily: AppFonts.body, fontSize: 13, color: t.textMuted),
+                fontSize: 12, color: t.textMuted),
           ),
           const SizedBox(height: AppSpacing.sm),
           if (s.autoCorrectPairs.isNotEmpty) ...[
@@ -1092,10 +1028,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _autoCorrectSearchBox(BuildContext context) {
     final t = context.tokens;
     return Container(
-      decoration: BoxDecoration(
-        color: t.panel,
-        border: Border.all(color: t.outline, width: AppBorders.thin),
-      ),
+      decoration: surface(t.inset, border: t.outline),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: [
@@ -1104,17 +1037,16 @@ class _SettingsPageState extends State<SettingsPage> {
           Expanded(
             child: TextField(
               controller: _autoCorrectSearch,
-              cursorColor: AppColors.blue,
-              cursorWidth: 3,
+              cursorColor: t.accentText,
+              cursorWidth: 2,
               style: TextStyle(
-                fontFamily: AppFonts.body,
-                fontSize: 18,
+                fontSize: 14,
                 color: t.textPrimary,
               ),
               decoration: InputDecoration(
                 hintText: 'Tìm từ (sai hoặc đúng)…',
                 hintStyle:
-                    TextStyle(fontFamily: AppFonts.body, color: t.textMuted),
+                    TextStyle(color: t.textMuted),
                 border: InputBorder.none,
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -1167,8 +1099,7 @@ class _SettingsPageState extends State<SettingsPage> {
       child: Text(
         message,
         style: TextStyle(
-          fontFamily: AppFonts.body,
-          fontSize: 16,
+          fontSize: 14,
           color: t.textMuted,
         ),
       ),
@@ -1180,21 +1111,17 @@ class _SettingsPageState extends State<SettingsPage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: Container(
-        decoration: BoxDecoration(
-          color: t.panel,
-          border: Border.all(color: t.outline, width: AppBorders.thin),
-        ),
+        decoration: surface(t.inset, border: t.outline),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              color: AppColors.red.withValues(alpha: 0.15),
+              decoration: surface(AppColors.red.withValues(alpha: 0.15), radius: AppRadii.small),
               child: Text(
                 p.wrong,
                 style: TextStyle(
-                    fontFamily: AppFonts.body,
-                    fontSize: 16,
+                    fontSize: 14,
                     color: t.textPrimary),
               ),
             ),
@@ -1204,14 +1131,13 @@ class _SettingsPageState extends State<SettingsPage> {
             Expanded(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                color: AppColors.green.withValues(alpha: 0.15),
+                decoration: surface(AppColors.accent.withValues(alpha: 0.22), radius: AppRadii.small),
                 child: Text(
                   p.right,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontFamily: AppFonts.body,
-                      fontSize: 16,
+                      fontSize: 14,
                       color: t.textPrimary),
                 ),
               ),
@@ -1234,7 +1160,7 @@ class _SettingsPageState extends State<SettingsPage> {
               iconSize: 15,
               size: 32,
               tooltip: 'Xoá',
-              color: AppColors.red,
+              color: t.danger,
               onPressed: () {
                 final next = [...s.autoCorrectPairs]..removeWhere(
                     (e) => e.wrong == p.wrong && e.right == p.right);
@@ -1262,24 +1188,23 @@ class _SettingsPageState extends State<SettingsPage> {
             constraints: const BoxConstraints(maxWidth: 380),
             child: PixelPanel(
               padding: const EdgeInsets.all(18),
-              fill: t.panel,
+              radius: AppRadii.panel,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    index == null ? 'THÊM TỪ TỰ SỬA' : 'SỬA TỪ TỰ SỬA',
-                    style: const TextStyle(
-                      fontFamily: AppFonts.head,
-                      fontSize: 11,
-                      color: AppColors.green,
+                    index == null ? 'Thêm từ tự sửa' : 'Sửa từ tự sửa',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      color: t.accentText,
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Text('TỪ GÕ SAI (vd: giừo)',
+                  Text('Từ gõ sai (vd: giừo)',
                       style: TextStyle(
-                          fontFamily: AppFonts.body,
-                          fontSize: 14,
+                          fontSize: 13,
                           color: t.textMuted)),
                   const SizedBox(height: 4),
                   _dialogField(ctx, wrongCtrl, 'giừo'),
@@ -1297,17 +1222,16 @@ class _SettingsPageState extends State<SettingsPage> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Iconsax.warning_2,
-                                size: 16, color: AppColors.red),
+                            Icon(Iconsax.warning_2,
+                                size: 16, color: t.danger),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 '"$w" là từ đúng chính tả — '
                                 'thêm cặp này sẽ tự đổi nó thành từ khác mỗi khi gõ.',
-                                style: const TextStyle(
-                                    fontFamily: AppFonts.body,
-                                    fontSize: 13,
-                                    color: AppColors.red),
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: t.danger),
                               ),
                             ),
                           ],
@@ -1316,10 +1240,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  Text('TỪ ĐÚNG (vd: giờ)',
+                  Text('Từ đúng (vd: giờ)',
                       style: TextStyle(
-                          fontFamily: AppFonts.body,
-                          fontSize: 14,
+                          fontSize: 13,
                           color: t.textMuted)),
                   const SizedBox(height: 4),
                   _dialogField(ctx, rightCtrl, 'giờ'),
@@ -1328,8 +1251,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                       Expanded(
                         child: PixelButton(
-                          label: 'HUỶ',
-                          color: t.textMuted,
+                          label: 'Huỷ',
                           height: 38,
                           onPressed: () => Navigator.pop(ctx),
                         ),
@@ -1337,8 +1259,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: PixelButton(
-                          label: 'LƯU',
-                          color: AppColors.green,
+                          label: 'Lưu',
+                          color: AppColors.accent,
                           height: 38,
                           onPressed: () {
                             final w = wrongCtrl.text.trim();
@@ -1562,14 +1484,14 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   /// Xác nhận trước khi ghi đè toàn bộ cấu hình (thao tác không hoàn tác được).
-  /// Dùng lại hộp thoại pixel-art chung [_confirmDialog] cho đồng bộ phong cách.
+  /// Dùng lại hộp thoại chung [_confirmDialog] cho đồng bộ phong cách.
   Future<bool?> _confirmImportAll(BuildContext context) {
     return _confirmDialog(
       context,
       title: 'Ghi đè toàn bộ cài đặt?',
       message: 'Cấu hình hiện tại (bộ gõ, gõ tắt, tự sửa lỗi, phím tắt…) sẽ bị '
           'thay bằng nội dung trong file. Thao tác này không hoàn tác được.',
-      confirmLabel: 'GHI ĐÈ',
+      confirmLabel: 'Ghi đè',
     );
   }
 
@@ -1585,25 +1507,24 @@ class _SettingsPageState extends State<SettingsPage> {
             constraints: const BoxConstraints(maxWidth: 380),
             child: PixelPanel(
               padding: const EdgeInsets.all(18),
-              fill: t.panel,
+              radius: AppRadii.panel,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('NHẬP $count CẶP',
-                      style: const TextStyle(
-                          fontFamily: AppFonts.head,
-                          fontSize: 11,
-                          color: AppColors.green)),
+                  Text('Nhập $count cặp',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                          color: t.accentText)),
                   const SizedBox(height: 12),
                   Text(
                     'Bạn đã có ${s.autoCorrectPairs.length} cặp. Chọn cách nhập:\n\n'
-                    '• GỘP: giữ cặp cũ, thêm cặp mới (trùng thì lấy theo file).\n'
-                    '• GHI ĐÈ: xoá hết cặp cũ, chỉ giữ nội dung trong file.',
+                    '• Gộp: giữ cặp cũ, thêm cặp mới (trùng thì lấy theo file).\n'
+                    '• Ghi đè: xoá hết cặp cũ, chỉ giữ nội dung trong file.',
                     style: TextStyle(
-                        fontFamily: AppFonts.body,
-                        fontSize: 15,
-                        height: 1.2,
+                        fontSize: 13,
+                        height: 1.4,
                         color: t.textSecondary),
                   ),
                   const SizedBox(height: 18),
@@ -1611,8 +1532,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                       Expanded(
                         child: PixelButton(
-                          label: 'HUỶ',
-                          color: t.textMuted,
+                          label: 'Huỷ',
                           height: 38,
                           onPressed: () => Navigator.pop(ctx),
                         ),
@@ -1620,7 +1540,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: PixelButton(
-                          label: 'GHI ĐÈ',
+                          label: 'Ghi đè',
                           color: AppColors.red,
                           height: 38,
                           onPressed: () => Navigator.pop(ctx, _ImportMode.replace),
@@ -1629,8 +1549,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: PixelButton(
-                          label: 'GỘP',
-                          color: AppColors.green,
+                          label: 'Gộp',
+                          color: AppColors.accent,
                           height: 38,
                           onPressed: () => Navigator.pop(ctx, _ImportMode.merge),
                         ),
@@ -1655,7 +1575,7 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _tabSectionTitle('CHUYỂN ĐỔI BẢNG MÃ'),
+        _tabSectionTitle('Chuyển đổi bảng mã'),
         const SizedBox(height: AppSpacing.sm),
         Row(
           children: [
@@ -1669,44 +1589,40 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         _tabDivider(),
 
-        _tabSectionTitle('PHÉP BIẾN ĐỔI CHỮ'),
+        _tabSectionTitle('Phép biến đổi chữ'),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: AppSpacing.xs,
           runSpacing: AppSpacing.xs,
           children: [
-            _opChip(context, _Op.none, 'GIỮ NGUYÊN'),
-            _opChip(context, _Op.removeDiacritics, 'BỎ DẤU'),
-            _opChip(context, _Op.upper, 'HOA HẾT'),
-            _opChip(context, _Op.lower, 'THƯỜNG HẾT'),
-            _opChip(context, _Op.capWords, 'HOA MỖI TỪ'),
-            _opChip(context, _Op.capFirst, 'HOA ĐẦU CÂU'),
+            _opChip(context, _Op.none, 'Giữ nguyên'),
+            _opChip(context, _Op.removeDiacritics, 'Bỏ dấu'),
+            _opChip(context, _Op.upper, 'Hoa hết'),
+            _opChip(context, _Op.lower, 'Thường hết'),
+            _opChip(context, _Op.capWords, 'Hoa mỗi từ'),
+            _opChip(context, _Op.capFirst, 'Hoa đầu câu'),
           ],
         ),
         _tabDivider(),
 
-        _tabSectionTitle('VĂN BẢN NGUỒN'),
+        _tabSectionTitle('Văn bản nguồn'),
         const SizedBox(height: AppSpacing.sm),
         Container(
-          decoration: BoxDecoration(
-            color: t.panel,
-            border: Border.all(color: t.outline, width: AppBorders.thin),
-          ),
+          decoration: surface(t.inset, border: t.outline),
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: TextField(
             controller: _input,
             maxLines: 3,
             minLines: 2,
-            cursorColor: AppColors.cyan,
-            cursorWidth: 3,
+            cursorColor: t.accentText,
+            cursorWidth: 2,
             style: TextStyle(
-                fontFamily: AppFonts.body,
-                fontSize: 16,
+                fontSize: 14,
                 color: t.textPrimary),
             decoration: InputDecoration(
               hintText: 'Dán hoặc nhập văn bản gốc tại đây…',
               hintStyle: TextStyle(
-                  fontFamily: AppFonts.body, color: t.textMuted),
+                  color: t.textMuted),
               border: InputBorder.none,
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(vertical: 10),
@@ -1715,30 +1631,26 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         _tabDivider(),
 
-        _tabSectionTitle('KẾT QUẢ BIẾN ĐỔI'),
+        _tabSectionTitle('Kết quả biến đổi'),
         const SizedBox(height: AppSpacing.sm),
         Container(
           constraints: const BoxConstraints(minHeight: 56),
-          decoration: BoxDecoration(
-            color: AppColors.cyan.withValues(alpha: 0.12),
-            border: Border.all(color: AppColors.cyan, width: AppBorders.thin),
-          ),
+          decoration: surface(AppColors.accent.withValues(alpha: 0.22), border: t.accentText),
           padding: const EdgeInsets.all(10),
           alignment: Alignment.topLeft,
           child: SelectableText(
             out.isEmpty ? '—' : out,
             style: TextStyle(
-              fontFamily: AppFonts.body,
-              fontSize: 16,
+              fontSize: 14,
               color: out.isEmpty ? t.textMuted : t.textPrimary,
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
         PixelButton(
-          label: 'COPY KẾT QUẢ',
+          label: 'Copy kết quả',
           icon: Iconsax.copy,
-          color: AppColors.cyan,
+          color: AppColors.accent,
           height: 38,
           onPressed: out.isEmpty
               ? null
@@ -1760,18 +1672,19 @@ class _SettingsPageState extends State<SettingsPage> {
       BuildContext context, CodeTable value, ValueChanged<CodeTable> onChanged) {
     final t = context.tokens;
     return Container(
-      decoration: BoxDecoration(
-        color: t.panel,
-        border: Border.all(color: t.outline, width: AppBorders.thin),
-      ),
+      decoration: surface(t.inset, border: t.outline),
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<CodeTable>(
           value: value,
           isExpanded: true,
           dropdownColor: t.panel,
-          style: TextStyle(
-              fontFamily: AppFonts.body, fontSize: 16, color: t.textPrimary),
+          borderRadius: BorderRadius.circular(AppRadii.control),
+          // Lấy từ theme: style này THAY hẳn style kế thừa, thiếu thì mất font.
+          style: Theme.of(context)
+              .textTheme
+              .bodyMedium
+              ?.copyWith(color: t.textPrimary),
           items: const [
             DropdownMenuItem(value: CodeTable.unicode, child: Text('Unicode')),
             DropdownMenuItem(value: CodeTable.tcvn3, child: Text('TCVN3 (ABC)')),
@@ -1793,16 +1706,12 @@ class _SettingsPageState extends State<SettingsPage> {
       onTap: () => setState(() => _op = op),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.purple : t.panel,
-          border: Border.all(color: t.outline, width: AppBorders.thin),
-        ),
+        decoration: surface(selected ? AppColors.accent : t.inset, border: t.outline),
         child: Text(
           label,
           style: TextStyle(
-            fontFamily: AppFonts.body,
-            fontSize: 14,
-            color: selected ? Colors.white : t.textSecondary,
+            fontSize: 13,
+            color: selected ? AppColors.onAccent : t.textSecondary,
           ),
         ),
       ),
@@ -1814,17 +1723,18 @@ class _SettingsPageState extends State<SettingsPage> {
   // ── Tab: Thống kê gõ ────────────────────────────────────────────────────
 
   Widget _buildStatsTab(BuildContext context) {
+    final t = context.tokens;
     final st = _stats.value;
 
     if (!st.known) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _tabSectionTitle('THỐNG KÊ GÕ'),
+          _tabSectionTitle('Thống kê gõ'),
           const SizedBox(height: AppSpacing.sm),
           _buildPixelInfoCard(
             context,
-            'CHƯA CÓ SỐ LIỆU',
+            'Chưa có số liệu',
             'Hãy mở bộ gõ Bow Go và gõ vài từ. Sau đó số liệu sẽ hiện ở đây '
                 '(cập nhật mỗi vài giây). Mọi thống kê chỉ lưu trên máy này.',
           ),
@@ -1840,27 +1750,27 @@ class _SettingsPageState extends State<SettingsPage> {
         _buildStreakBanner(context, st.streak, st.wordsToday),
         _tabDivider(),
 
-        _tabSectionTitle('TỔNG QUAN'),
+        _tabSectionTitle('Tổng quan'),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: 10,
           runSpacing: 10,
           children: [
-            _buildStatCard(context, Iconsax.keyboard, 'PHÍM ĐÃ GÕ',
-                _formatCount(st.keystrokes), AppColors.blue),
-            _buildStatCard(context, Iconsax.text, 'TỪ TIẾNG VIỆT',
-                _formatCount(st.vietWords), AppColors.green),
-            _buildStatCard(context, Iconsax.flash, 'PHÍM TIẾT KIỆM',
-                _formatCount(st.charsSaved), AppColors.yellow),
-            _buildStatCard(context, Iconsax.chart, 'TỈ LỆ TIẾNG VIỆT',
-                '$ratioPct%', AppColors.cyan),
+            _buildStatCard(context, Iconsax.keyboard, 'Phím đã gõ',
+                _formatCount(st.keystrokes), t.accentText),
+            _buildStatCard(context, Iconsax.text, 'Từ tiếng Việt',
+                _formatCount(st.vietWords), t.accentText),
+            _buildStatCard(context, Iconsax.flash, 'Phím tiết kiệm',
+                _formatCount(st.charsSaved), t.warning),
+            _buildStatCard(context, Iconsax.chart, 'Tỉ lệ tiếng Việt',
+                '$ratioPct%', t.accentText),
           ],
         ),
         _tabDivider(),
 
         _buildPixelInfoCard(
           context,
-          'RIÊNG TƯ TUYỆT ĐỐI',
+          'Riêng tư tuyệt đối',
           'Thống kê chỉ đếm SỐ LƯỢNG (phím, từ) — KHÔNG lưu nội dung bạn gõ, '
               'KHÔNG gửi đi đâu. Tất cả nằm trong file stats.json trên máy này. '
               '"Phím tiết kiệm" là số ký tự bạn khỏi phải gõ nhờ gõ tắt & emoji.',
@@ -1874,22 +1784,21 @@ class _SettingsPageState extends State<SettingsPage> {
     final t = context.tokens;
     return PixelPanel(
       padding: const EdgeInsets.all(16),
-      fill: t.panel,
-      shadowOffset: AppBorders.shadowSm,
-      borderColor: AppColors.red,
+      fill: t.inset,
+      borderColor: t.danger,
       child: Row(
         children: [
-          const Icon(Iconsax.flash_1, color: AppColors.red, size: 32),
+          Icon(Iconsax.flash_1, color: t.danger, size: 32),
           const SizedBox(width: 14),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$streak NGÀY LIÊN TIẾP',
-                style: const TextStyle(
-                  fontFamily: AppFonts.head,
-                  fontSize: 12,
-                  color: AppColors.red,
+                '$streak ngày liên tiếp',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                  color: t.danger,
                 ),
               ),
               const SizedBox(height: 6),
@@ -1898,8 +1807,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ? 'Hôm nay đã gõ $wordsToday từ tiếng Việt. Giữ chuỗi nhé!'
                     : 'Gõ tiếng Việt hôm nay để bắt đầu chuỗi ngày.',
                 style: TextStyle(
-                  fontFamily: AppFonts.body,
-                  fontSize: 14,
+                  fontSize: 13,
                   color: t.textSecondary,
                 ),
               ),
@@ -1910,7 +1818,7 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  /// Ô số liệu pixel: icon + nhãn + số lớn, viền màu theo loại.
+  /// Ô số liệu: icon + nhãn + số lớn, viền màu theo loại.
   Widget _buildStatCard(BuildContext context, IconData icon, String label,
       String value, Color color) {
     final t = context.tokens;
@@ -1918,8 +1826,7 @@ class _SettingsPageState extends State<SettingsPage> {
       width: 175,
       child: PixelPanel(
         padding: const EdgeInsets.all(14),
-        fill: t.panel,
-        shadowOffset: AppBorders.shadowSm,
+        fill: t.inset,
         borderColor: color,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1932,8 +1839,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Text(
                     label,
                     style: TextStyle(
-                      fontFamily: AppFonts.head,
-                      fontSize: 7,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
                       color: t.textSecondary,
                     ),
                   ),
@@ -1944,8 +1851,8 @@ class _SettingsPageState extends State<SettingsPage> {
             Text(
               value,
               style: TextStyle(
-                fontFamily: AppFonts.head,
-                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                fontSize: 22,
                 color: t.textPrimary,
               ),
             ),
@@ -1979,17 +1886,16 @@ class _SettingsPageState extends State<SettingsPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // ── Trạng thái quyền ──────────────────────────────────────────────
-        _tabSectionTitle('TRẠNG THÁI QUYỀN'),
+        _tabSectionTitle('Trạng thái quyền'),
         const SizedBox(height: AppSpacing.sm),
         _buildPermissionStatus(context),
         _tabDivider(),
 
-        _tabSectionTitle('KHI GÕ KHÔNG ĐƯỢC TIẾNG VIỆT'),
+        _tabSectionTitle('Khi gõ không được tiếng Việt'),
         const SizedBox(height: AppSpacing.sm),
         PixelPanel(
           padding: const EdgeInsets.all(16),
-          fill: t.panel,
-          shadowOffset: AppBorders.shadowSm,
+          fill: t.inset,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1997,9 +1903,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 'Nếu bộ gõ bỗng không nhận tiếng Việt (icon hiện EN, gõ ra '
                 'tiếng Anh thô), thử lần lượt 2 bước dưới đây.',
                 style: TextStyle(
-                  fontFamily: AppFonts.body,
-                  fontSize: 15,
-                  height: 1.2,
+                  fontSize: 13,
+                  height: 1.4,
                   color: t.textSecondary,
                 ),
               ),
@@ -2009,15 +1914,14 @@ class _SettingsPageState extends State<SettingsPage> {
         _tabDivider(),
 
         // Bước 1: nhẹ
-        _tabSectionTitle('BƯỚC 1 — KHỞI ĐỘNG LẠI BỘ GÕ'),
+        _tabSectionTitle('Bước 1: khởi động lại bộ gõ'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'KHỞI ĐỘNG LẠI BỘ GÕ',
+          title: 'Khởi động lại bộ gõ',
           subtitle: 'Bật lại engine khi bị treo (không đụng quyền)',
           control: PixelButton(
-            label: 'CHẠY',
+            label: 'Chạy',
             icon: Iconsax.refresh,
-            color: AppColors.blue,
             small: true,
             expand: false,
             height: 32,
@@ -2027,13 +1931,13 @@ class _SettingsPageState extends State<SettingsPage> {
         _tabDivider(),
 
         // Bước 2: mạnh
-        _tabSectionTitle('BƯỚC 2 — SỬA LỖI QUYỀN'),
+        _tabSectionTitle('Bước 2: sửa lỗi quyền'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'RESET & CẤP LẠI QUYỀN',
+          title: 'Reset & cấp lại quyền',
           subtitle: 'Khi đã cấp quyền mà vẫn không gõ được',
           control: PixelButton(
-            label: 'SỬA',
+            label: 'Sửa',
             icon: Iconsax.lock,
             color: AppColors.red,
             small: true,
@@ -2046,16 +1950,13 @@ class _SettingsPageState extends State<SettingsPage> {
         PixelPanel(
           padding: const EdgeInsets.all(14),
           fill: t.inset,
-          shadowOffset: AppBorders.shadowSm,
-          borderWidth: AppBorders.thin,
           child: Text(
             'Vì sao cần "Sửa lỗi quyền"? Mỗi lần cập nhật app, macOS có thể '
             'quên quyền cũ dù công tắc vẫn xanh. Thao tác này xoá quyền cũ rồi '
             'mở Cài đặt để bạn bật lại — gắn quyền với bản app hiện tại.',
             style: TextStyle(
-              fontFamily: AppFonts.body,
-              fontSize: 14,
-              height: 1.2,
+              fontSize: 13,
+              height: 1.4,
               color: t.textMuted,
             ),
           ),
@@ -2063,15 +1964,14 @@ class _SettingsPageState extends State<SettingsPage> {
         _tabDivider(),
 
         // ── Sao lưu & khôi phục toàn bộ cấu hình ─────────────────────────
-        _tabSectionTitle('SAO LƯU & KHÔI PHỤC'),
+        _tabSectionTitle('Sao lưu & khôi phục'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'XUẤT TOÀN BỘ CÀI ĐẶT',
+          title: 'Xuất toàn bộ cài đặt',
           subtitle: 'Lưu bộ gõ + gõ tắt + tự sửa lỗi + phím tắt ra 1 file',
           control: PixelButton(
-            label: 'XUẤT',
+            label: 'Xuất',
             icon: Iconsax.export_1,
-            color: AppColors.blue,
             small: true,
             expand: false,
             height: 32,
@@ -2080,12 +1980,12 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'NHẬP CÀI ĐẶT TỪ FILE',
+          title: 'Nhập cài đặt từ file',
           subtitle: 'Khôi phục cấu hình đã xuất (đổi máy / cài lại)',
           control: PixelButton(
-            label: 'NHẬP',
+            label: 'Nhập',
             icon: Iconsax.import_1,
-            color: AppColors.green,
+            color: AppColors.accent,
             small: true,
             expand: false,
             height: 32,
@@ -2096,15 +1996,12 @@ class _SettingsPageState extends State<SettingsPage> {
         PixelPanel(
           padding: const EdgeInsets.all(14),
           fill: t.inset,
-          shadowOffset: AppBorders.shadowSm,
-          borderWidth: AppBorders.thin,
           child: Text(
             'File xuất là JSON thuần, gồm mọi cài đặt trừ bộ nhớ bật/tắt theo app '
             '(perApp) — cái đó riêng từng máy. Nhập vào sẽ ghi đè cấu hình hiện tại.',
             style: TextStyle(
-              fontFamily: AppFonts.body,
-              fontSize: 14,
-              height: 1.2,
+              fontSize: 13,
+              height: 1.4,
               color: t.textMuted,
             ),
           ),
@@ -2124,15 +2021,12 @@ class _SettingsPageState extends State<SettingsPage> {
       return PixelPanel(
         padding: const EdgeInsets.all(14),
         fill: t.inset,
-        shadowOffset: AppBorders.shadowSm,
-        borderWidth: AppBorders.thin,
         child: Text(
           'Chưa rõ trạng thái quyền — hãy mở bộ gõ Bow Go ít nhất một lần. '
           'Sau khi bộ gõ chạy, mục này sẽ hiện quyền nào đã/chưa cấp.',
           style: TextStyle(
-            fontFamily: AppFonts.body,
-            fontSize: 14,
-            height: 1.2,
+            fontSize: 13,
+            height: 1.4,
             color: t.textMuted,
           ),
         ),
@@ -2141,8 +2035,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
     return PixelPanel(
       padding: const EdgeInsets.all(16),
-      fill: t.panel,
-      shadowOffset: AppBorders.shadowSm,
+      fill: t.inset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2193,11 +2086,12 @@ class _SettingsPageState extends State<SettingsPage> {
   /// Dòng tóm tắt trên cùng (đủ quyền / thiếu quyền).
   Widget _permSummaryLine(BuildContext context,
       {required bool ok, required String text}) {
+    final t = context.tokens;
     return Row(
       children: [
         Icon(
           ok ? Iconsax.tick_circle : Iconsax.danger,
-          color: ok ? AppColors.green : AppColors.red,
+          color: ok ? t.accentText : t.danger,
           size: 20,
         ),
         const SizedBox(width: 8),
@@ -2205,9 +2099,8 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Text(
             text,
             style: TextStyle(
-              fontFamily: AppFonts.body,
-              fontSize: 15,
-              height: 1.2,
+              fontSize: 13,
+              height: 1.4,
               color: context.tokens.textPrimary,
             ),
           ),
@@ -2229,7 +2122,7 @@ class _SettingsPageState extends State<SettingsPage> {
       children: [
         Icon(
           granted ? Iconsax.tick_circle : Iconsax.close_circle,
-          color: granted ? AppColors.green : AppColors.red,
+          color: granted ? t.accentText : t.danger,
           size: 18,
         ),
         const SizedBox(width: 8),
@@ -2240,17 +2133,15 @@ class _SettingsPageState extends State<SettingsPage> {
               Text(
                 label,
                 style: TextStyle(
-                  fontFamily: AppFonts.body,
-                  fontSize: 14,
+                  fontSize: 13,
                   color: t.textPrimary,
                 ),
               ),
               Text(
                 granted ? 'Đã cấp' : sub,
                 style: TextStyle(
-                  fontFamily: AppFonts.body,
                   fontSize: 12,
-                  color: granted ? AppColors.green : t.textMuted,
+                  color: granted ? t.accentText : t.textMuted,
                 ),
               ),
             ],
@@ -2258,9 +2149,8 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         if (!granted)
           PixelButton(
-            label: 'CẤP',
+            label: 'Cấp',
             icon: Iconsax.export_3,
-            color: AppColors.blue,
             small: true,
             expand: false,
             height: 32,
@@ -2319,7 +2209,7 @@ class _SettingsPageState extends State<SettingsPage> {
       title: 'Sửa lỗi quyền?',
       message: 'Sẽ xoá quyền cũ của Bow Go (Accessibility + Input Monitoring '
           '+ Screen Recording), mở Cài đặt để bạn bật lại, rồi khởi động lại bộ gõ.',
-      confirmLabel: 'SỬA NGAY',
+      confirmLabel: 'Sửa ngay',
     );
     if (!ok) return;
 
@@ -2356,10 +2246,8 @@ class _SettingsPageState extends State<SettingsPage> {
   void _showSnack(String msg, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg,
-            style: const TextStyle(fontFamily: AppFonts.body, fontSize: 15)),
-        backgroundColor: error ? AppColors.red : AppColors.green,
-        behavior: SnackBarBehavior.floating,
+        content: Text(msg),
+        backgroundColor: error ? AppColors.red : null,
       ),
     );
   }
@@ -2377,26 +2265,25 @@ class _SettingsPageState extends State<SettingsPage> {
         backgroundColor: Colors.transparent,
         child: PixelPanel(
           padding: const EdgeInsets.all(18),
-          fill: t.panel,
+          radius: AppRadii.panel,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                title.toUpperCase(),
-                style: const TextStyle(
-                  fontFamily: AppFonts.head,
-                  fontSize: 11,
-                  color: AppColors.red,
+                title,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                  color: t.danger,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
                 message,
                 style: TextStyle(
-                  fontFamily: AppFonts.body,
-                  fontSize: 15,
-                  height: 1.2,
+                  fontSize: 13,
+                  height: 1.4,
                   color: t.textSecondary,
                 ),
               ),
@@ -2405,8 +2292,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 children: [
                   Expanded(
                     child: PixelButton(
-                      label: 'HUỶ',
-                      color: t.textMuted,
+                      label: 'Huỷ',
                       height: 38,
                       onPressed: () => Navigator.of(ctx).pop(false),
                     ),
@@ -2450,39 +2336,32 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _tabSectionTitle('PHIÊN BẢN HIỆN TẠI'),
+        _tabSectionTitle('Phiên bản hiện tại'),
         const SizedBox(height: AppSpacing.sm),
         PixelPanel(
           padding: const EdgeInsets.all(16),
-          fill: t.panel,
-          shadowOffset: AppBorders.shadowSm,
+          fill: t.inset,
           child: Row(
             children: [
-              PixelPanel(
-                padding: const EdgeInsets.all(8),
-                shadowOffset: AppBorders.shadowSm,
-                fill: AppColors.blue,
-                child: const Icon(Iconsax.keyboard, color: Colors.white, size: 20),
-              ),
+              const _AppBadge(),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'BOW GO',
+                    Text(
+                      'Bow Go',
                       style: TextStyle(
-                        fontFamily: AppFonts.head,
-                        fontSize: 12,
-                        color: AppColors.blueDark,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        color: t.accentText,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Phiên bản v$kAppVersion',
                       style: TextStyle(
-                        fontFamily: AppFonts.body,
-                        fontSize: 15,
+                        fontSize: 13,
                         color: t.textSecondary,
                       ),
                     ),
@@ -2494,15 +2373,14 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         _tabDivider(),
 
-        _tabSectionTitle('KIỂM TRA BẢN MỚI'),
+        _tabSectionTitle('Kiểm tra bản mới'),
         const SizedBox(height: AppSpacing.sm),
         SettingRow(
-          title: 'KIỂM TRA CẬP NHẬT',
+          title: 'Kiểm tra cập nhật',
           subtitle: 'Hỏi GitHub xem đã có bản mới hơn chưa',
           control: PixelButton(
-            label: checking ? 'ĐANG KIỂM…' : 'KIỂM TRA',
+            label: checking ? 'Đang kiểm…' : 'Kiểm tra',
             icon: Iconsax.cloud_change,
-            color: AppColors.blue,
             small: true,
             expand: false,
             height: 32,
@@ -2524,26 +2402,25 @@ class _SettingsPageState extends State<SettingsPage> {
         return const SizedBox.shrink();
 
       case UpdateState.checking:
-        // Thanh nạp 8-bit thay vòng xoay tròn — hợp phong cách pixel.
         return PixelPanel(
           padding: const EdgeInsets.all(14),
           fill: t.inset,
-          shadowOffset: AppBorders.shadowSm,
-          borderWidth: AppBorders.thin,
           child: Row(
             children: [
-              const PixelLoadingBar(
-                color: AppColors.blue,
+              SizedBox(
                 width: 120,
-                segments: 10,
+                child: LinearProgressIndicator(
+                  color: t.accentText,
+                  backgroundColor: t.selected,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Đang hỏi GitHub…',
                   style: TextStyle(
-                    fontFamily: AppFonts.body,
-                    fontSize: 15,
+                    fontSize: 13,
                     color: t.textSecondary,
                   ),
                 ),
@@ -2559,7 +2436,7 @@ class _SettingsPageState extends State<SettingsPage> {
           child: _buildUpdateResultCard(
             context,
             icon: Iconsax.tick_circle,
-            color: AppColors.green,
+            color: t.accentText,
             text: 'Bạn đang dùng bản mới nhất (v$kAppVersion).',
           ),
         );
@@ -2573,16 +2450,16 @@ class _SettingsPageState extends State<SettingsPage> {
               _buildUpdateResultCard(
                 context,
                 icon: Iconsax.arrow_circle_up,
-                color: AppColors.yellow,
+                color: t.warning,
                 text: 'Đã có bản mới: v${_update.latestVersion}. '
                     'Bạn đang dùng v$kAppVersion.',
               ),
               if (_update.releaseUrl != null) ...[
                 const SizedBox(height: AppSpacing.sm),
                 PixelButton(
-                  label: 'TẢI BẢN MỚI',
+                  label: 'Tải bản mới',
                   icon: Iconsax.export_3,
-                  color: AppColors.green,
+                  color: AppColors.accent,
                   height: 38,
                   onPressed: () => _openSettingsUrl(_update.releaseUrl!),
                 ),
@@ -2613,8 +2490,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final t = context.tokens;
     return PixelPanel(
       padding: const EdgeInsets.all(16),
-      fill: t.panel,
-      shadowOffset: AppBorders.shadowSm,
+      fill: t.inset,
       borderColor: color,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2625,9 +2501,8 @@ class _SettingsPageState extends State<SettingsPage> {
             child: Text(
               text,
               style: TextStyle(
-                fontFamily: AppFonts.body,
-                fontSize: 15,
-                height: 1.2,
+                fontSize: 13,
+                height: 1.4,
                 color: t.textPrimary,
               ),
             ),
@@ -2642,38 +2517,35 @@ class _SettingsPageState extends State<SettingsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _tabSectionTitle('VỀ BOW GO'),
+        _tabSectionTitle('Về Bow Go'),
         const SizedBox(height: AppSpacing.sm),
         PixelPanel(
           padding: const EdgeInsets.all(16),
-          fill: t.panel,
-          shadowOffset: AppBorders.shadowSm,
+          fill: t.inset,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'BOW GO',
+              Text(
+                'Bow Go',
                 style: TextStyle(
-                  fontFamily: AppFonts.head,
-                  fontSize: 16,
-                  color: AppColors.blueDark,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 22,
+                  color: t.accentText,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Phiên bản v$kAppVersion',
                 style: TextStyle(
-                  fontFamily: AppFonts.body,
-                  fontSize: 15,
+                  fontSize: 13,
                   color: t.textMuted,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
-                'Bộ gõ tiếng Việt mã nguồn mở thiết kế theo phong cách 8-bit retro độc đáo cho macOS.',
+                'Bộ gõ tiếng Việt mã nguồn mở cho macOS và Windows.',
                 style: TextStyle(
-                  fontFamily: AppFonts.body,
-                  fontSize: 16,
+                  fontSize: 14,
                   color: t.textSecondary,
                 ),
               ),
@@ -2682,13 +2554,12 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         _tabDivider(),
 
-        _tabSectionTitle('ĐƯỜNG DẪN CẤU HÌNH'),
+        _tabSectionTitle('Đường dẫn cấu hình'),
         const SizedBox(height: AppSpacing.xs),
         SelectableText(
           _service.path,
           style: TextStyle(
-            fontFamily: AppFonts.body,
-            fontSize: 14,
+            fontSize: 13,
             color: t.textMuted,
           ),
         ),
@@ -2704,21 +2575,17 @@ class _SettingsPageState extends State<SettingsPage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: Container(
-        decoration: BoxDecoration(
-          color: t.panel,
-          border: Border.all(color: t.outline, width: AppBorders.thin),
-        ),
+        decoration: surface(t.inset, border: t.outline),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              color: AppColors.green.withValues(alpha: 0.18),
+              decoration: surface(AppColors.accent.withValues(alpha: 0.22), radius: AppRadii.small),
               child: Text(
                 m.keyword,
                 style: TextStyle(
-                    fontFamily: AppFonts.body,
-                    fontSize: 16,
+                    fontSize: 14,
                     color: t.textPrimary),
               ),
             ),
@@ -2731,8 +2598,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    fontFamily: AppFonts.body,
-                    fontSize: 16,
+                    fontSize: 14,
                     color: t.textSecondary),
               ),
             ),
@@ -2749,7 +2615,7 @@ class _SettingsPageState extends State<SettingsPage> {
               iconSize: 15,
               size: 32,
               tooltip: 'Xoá',
-              color: AppColors.red,
+              color: t.danger,
               onPressed: () {
                 final next = [...s.macros]..removeAt(index);
                 _save(s.copyWith(macros: next));
@@ -2773,18 +2639,12 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (ctx) {
         final t = ctx.tokens;
         return AlertDialog(
-          backgroundColor: t.panel,
-          shape: const RoundedRectangleBorder(
-            side: BorderSide(color: Colors.black, width: AppBorders.thin),
-            borderRadius: BorderRadius.zero,
-          ),
-          title: Text(isOpenAI ? 'MODEL OPENAI' : 'MODEL CLAUDE',
-              style: Theme.of(ctx).textTheme.labelSmall),
+          title: Text(isOpenAI ? 'Model OpenAI' : 'Model Claude'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('TÊN MODEL (để trống = mặc định $defaultModel)',
+              Text('Tên model (để trống = mặc định $defaultModel)',
                   style: Theme.of(ctx)
                       .textTheme
                       .bodyMedium
@@ -2794,13 +2654,20 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
           actions: [
-            TextButton(
+            PixelButton(
+              label: 'Huỷ',
+              small: true,
+              expand: false,
+              height: 32,
               onPressed: () => Navigator.pop(ctx),
-              child: Text('HUỶ', style: Theme.of(ctx).textTheme.labelSmall),
             ),
-            TextButton(
+            PixelButton(
+              label: 'Lưu',
+              color: AppColors.accent,
+              small: true,
+              expand: false,
+              height: 32,
               onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-              child: Text('LƯU', style: Theme.of(ctx).textTheme.labelSmall),
             ),
           ],
         );
@@ -2838,18 +2705,12 @@ class _SettingsPageState extends State<SettingsPage> {
               _ => 'Việt Nam',
             };
             return AlertDialog(
-              backgroundColor: t.panel,
-              shape: const RoundedRectangleBorder(
-                side: BorderSide(color: Colors.black, width: AppBorders.thin),
-                borderRadius: BorderRadius.zero,
-              ),
-              title: Text(index == null ? 'THÊM GÕ TẮT' : 'SỬA GÕ TẮT',
-                  style: Theme.of(ctx).textTheme.labelSmall),
+              title: Text(index == null ? 'Thêm gõ tắt' : 'Sửa gõ tắt'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('TỪ KHOÁ (vd: vn)',
+                  Text('Từ khoá (vd: vn)',
                       style: Theme.of(ctx)
                           .textTheme
                           .bodyMedium
@@ -2857,7 +2718,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: 4),
                   _dialogField(ctx, keywordCtrl, 'vn'),
                   const SizedBox(height: 12),
-                  Text('LOẠI',
+                  Text('Loại',
                       style: Theme.of(ctx)
                           .textTheme
                           .bodyMedium
@@ -2865,7 +2726,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: 4),
                   _macroTypeDropdown(ctx, type, (v) => setDialog(() => type = v)),
                   const SizedBox(height: 12),
-                  Text('NỘI DUNG',
+                  Text('Nội dung',
                       style: Theme.of(ctx)
                           .textTheme
                           .bodyMedium
@@ -2884,17 +2745,18 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               actions: [
                 PixelButton(
-                  label: 'HUỶ',
-                  color: AppColors.stone,
+                  label: 'Huỷ',
                   small: true,
                   expand: false,
+                  height: 32,
                   onPressed: () => Navigator.pop(ctx),
                 ),
                 PixelButton(
-                  label: 'LƯU',
-                  color: AppColors.green,
+                  label: 'Lưu',
+                  color: AppColors.accent,
                   small: true,
                   expand: false,
+                  height: 32,
                   onPressed: () {
                     final kw = keywordCtrl.text.trim();
                     final ct = type == 'clipboard' ? '' : contentCtrl.text;
@@ -2928,18 +2790,19 @@ class _SettingsPageState extends State<SettingsPage> {
       ('calc', 'Tính toán'),
     ];
     return Container(
-      decoration: BoxDecoration(
-        color: t.inset,
-        border: Border.all(color: t.outline, width: AppBorders.thin),
-      ),
+      decoration: surface(t.inset, border: t.outline),
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
           isExpanded: true,
           dropdownColor: t.panel,
-          style: TextStyle(
-              fontFamily: AppFonts.body, fontSize: 16, color: t.textPrimary),
+          borderRadius: BorderRadius.circular(AppRadii.control),
+          // Lấy từ theme: style này THAY hẳn style kế thừa, thiếu thì mất font.
+          style: Theme.of(context)
+              .textTheme
+              .bodyMedium
+              ?.copyWith(color: t.textPrimary),
           items: [
             for (final (val, label) in options)
               DropdownMenuItem(value: val, child: Text(label)),
@@ -2955,20 +2818,17 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _dialogField(BuildContext context, TextEditingController ctrl, String hint) {
     final t = context.tokens;
     return Container(
-      decoration: BoxDecoration(
-        color: t.inset,
-        border: Border.all(color: t.outline, width: AppBorders.thin),
-      ),
+      decoration: surface(t.inset, border: t.outline),
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: TextField(
         controller: ctrl,
-        cursorColor: AppColors.green,
-        cursorWidth: 3,
+        cursorColor: t.accentText,
+        cursorWidth: 2,
         style: TextStyle(
-            fontFamily: AppFonts.body, fontSize: 18, color: t.textPrimary),
+            fontSize: 14, color: t.textPrimary),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: TextStyle(fontFamily: AppFonts.body, color: t.textMuted),
+          hintStyle: TextStyle(color: t.textMuted),
           border: InputBorder.none,
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
@@ -2988,6 +2848,18 @@ class _SettingsPageState extends State<SettingsPage> {
           ?.copyWith(color: t.textMuted, fontSize: 13),
     );
   }
+}
+
+/// Huy hiệu app: icon bàn phím trên nền màu nhấn.
+class _AppBadge extends StatelessWidget {
+  const _AppBadge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(8),
+        decoration: surface(AppColors.accent),
+        child: const Icon(Iconsax.keyboard, color: AppColors.onAccent, size: 20),
+      );
 }
 
 /// Cách nhập danh sách cặp tự-sửa khi máy đã có sẵn cặp: gộp thêm hay ghi đè.

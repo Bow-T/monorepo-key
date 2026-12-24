@@ -48,7 +48,7 @@ struct ClipboardThumbnail: View {
                 Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
             } else {
                 placeholder
-                Image(systemName: "photo").font(.system(size: 13, weight: .bold)).foregroundColor(Pixel.leaf)
+                Image(systemName: "photo").font(.system(size: 13, weight: .bold)).foregroundStyle(.secondary)
             }
         }
         .task(id: path) {

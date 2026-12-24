@@ -14,7 +14,8 @@ quanh cùng core đó.
 
 ## 🖼️ Giao diện (macOS)
 
-App cài đặt và các tiện ích đều theo phong cách pixel "Retro RPG Edition".
+App cài đặt, menu và các tiện ích dùng chung bộ giao diện **Guildhall** (sáng / tối
+theo hệ thống): nền giấy ấm, bo góc, viền mảnh, màu nhấn xanh chanh.
 
 | App Cài đặt (Flutter) | Cấu hình Trợ lý AI |
 |---|---|
@@ -43,7 +44,7 @@ monorepo-key/
 │   ├── windows_ime/        # Windows — TSF (C++) — 🟨 engine xong, TSF skeleton
 │   ├── android_ime/        # Android — InputMethodService (Kotlin) — ⬜ chưa làm
 │   ├── ios_keyboard/       # iOS — Keyboard Extension (Swift) — ⬜ chưa làm
-│   └── settings_ui/        # Flutter — UI cài đặt pixel (Telex/VNI…) — ✅ chạy được (macOS)
+│   └── settings_ui/        # Flutter — UI cài đặt (Telex/VNI…) — ✅ chạy được (macOS)
 ├── pubspec.yaml            # Dart workspace (resolution dùng chung)
 └── README.md               # tài liệu này
 ```
@@ -94,11 +95,11 @@ Lần đầu cần cấp **Accessibility** + **Input Monitoring** trong System S
 mục **Bow Go**, rồi mở lại app. Phím tắt **⌃⌥ Space** bật/tắt nhanh.
 Chi tiết: [apps/macos_ime/README.md](apps/macos_ime/README.md).
 
-### 3. UI cài đặt (Flutter) — giao diện pixel
+### 3. UI cài đặt (Flutter)
 
 ```bash
 cd apps/settings_ui
-fvm flutter run -d macos          # mở app cài đặt phong cách pixel
+fvm flutter run -d macos          # mở app cài đặt
 ```
 
 Chọn Telex/VNI, kiểu đặt dấu (hiện đại/cũ), bật/tắt, gõ thử ngay trong app. Mọi
@@ -150,7 +151,7 @@ Tính năng engine đã có:
 | Windows IME | C++ + TSF (bọc core Rust) | 🟨 Engine xong; TSF text service mới ở skeleton |
 | Android IME | Kotlin + InputMethodService | ⬜ Chưa làm |
 | iOS keyboard | Swift + Keyboard Extension | ⬜ Chưa làm |
-| UI cài đặt | Flutter (`settings_ui`) | ✅ Chạy được (macOS), pixel UI |
+| UI cài đặt | Flutter (`settings_ui`) | ✅ Chạy được (macOS) |
 
 Hướng mở rộng engine: kiểm tra âm tiết hợp lệ (auto-restore tiếng Anh), bảng mã ngoài
 Unicode (TCVN3/VNI-Windows), Smart Switch nhớ bật/tắt theo app.
@@ -218,10 +219,10 @@ file JSON làm "hợp đồng":
   đổi máy / cài lại. Round-trip `toJson`↔`fromJson` được test bảo vệ.
 - **Thống kê gõ** (UI, tab Thống kê) — đếm cục bộ: số phím, số từ tiếng Việt, phím tiết
   kiệm nhờ gõ tắt/emoji, chuỗi ngày (streak), tỉ lệ Việt/Anh. Bộ gõ đếm trong bộ nhớ,
-  flush ra `stats.json` RIÊNG (cùng thư mục settings.json) mỗi ~5s; UI đọc & hiển thị
-  pixel-art. KHÔNG lưu nội dung, KHÔNG gửi đi đâu. Logic `TypingStats` (streak) có test.
+  flush ra `stats.json` RIÊNG (cùng thư mục settings.json) mỗi ~5s; UI đọc & hiển thị.
+  KHÔNG lưu nội dung, KHÔNG gửi đi đâu. Logic `TypingStats` (streak) có test.
 - **Bảng gõ nhanh ký tự & emoji** (`symbolPicker…`) — phím tắt (mặc định ⌃⇧K) hoặc menu
-  bar mở overlay pixel-art chọn ký tự đặc biệt (→ ✓ ★ ₫…) & emoji, chèn vào ô đang gõ
+  bar mở overlay chọn ký tự đặc biệt (→ ✓ ★ ₫…) & emoji, chèn vào ô đang gõ
   qua clipboard + ⌘V. Dữ liệu `SymbolCatalog` (emoji chung nguồn với gõ tắt). Bật mặc định.
 - **Hoàn tác khi bung** (`undoExpansionEnabled`) — ngay sau khi macro/emoji/tự-sửa/tự-
   khôi-phục-Anh bung, nhấn Backspace lập tức để khôi phục chuỗi GỐC (vd "vn " ←
@@ -233,13 +234,13 @@ file JSON làm "hợp đồng":
   Unicode). Ảnh copy vào bundle `Resources/emojis/` lúc build. `StickerCatalog` có test
   (mỗi slug khớp file thật). Bật mặc định.
 - **Gần đây (MRU) cho bảng picker** — cả bảng sticker (⌃⇧J) lẫn bảng ký tự/emoji (⌃⇧K)
-  nhớ mục hay dùng, hiện hàng "GẦN ĐÂY" ở đầu. Logic `RecentItems` (thuần, test); lưu
+  nhớ mục hay dùng, hiện hàng "Gần đây" ở đầu. Logic `RecentItems` (thuần, test); lưu
   qua `UserDefaults` (riêng máy, KHÔNG đụng settings.json/stats.json). Không cần cấu hình.
 - **Trợ lý AI** (`aiEnabled` + `aiHotkey…` + `aiProvider`/`aiClaudeModel`/`aiOpenAIModel`) —
   bôi đen chữ ở app bất kỳ → phím tắt (mặc định ⌃⇧G) hoặc menu bar → Tính năng → chọn
   thao tác: **Dịch Anh↔Việt · Tóm tắt/giải thích** (kể cả phân tích chat Slack tiếng
   Anh) **· Sửa ngữ pháp/viết lại · Hỏi tự do**. Hỗ trợ CẢ Claude (Anthropic) LẪN OpenAI —
-  người dùng chọn hãng + model ở Cài đặt. Kết quả hiện trong POPUP pixel-art có nút Copy,
+  người dùng chọn hãng + model ở Cài đặt. Kết quả hiện trong POPUP có nút Copy,
   KHÔNG ghi đè văn bản gốc. Logic dựng request/parse thuần ở `AIClient`/`AIProvider`/
   `AIOperation` (VietEngine, có test — 16 case); gọi mạng qua `URLSession` ở
   `AIAssistantService`; popup `AIResultWindow`. **API key lưu Keychain của bộ gõ** (qua

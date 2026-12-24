@@ -37,7 +37,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.shared = self
-        Self.registerPixelFonts()
         KeyOutput.limitAccessibilityWait()
         StatsTracker.shared.load()   // đọc thống kê gõ tích luỹ (nếu có)
         setupMenuBar()
@@ -131,7 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     // Câu dài + cách gỡ -> để lâu hơn 1.8s mặc định cho kịp đọc.
                     let lines = ["\(who) đang bật Nhập bảo mật — Bow Go tạm không gõ được"]
                         + (afterUnlock ? SecureInput.afterUnlockSteps : SecureInput.fixSteps)
-                    ToastHUD.show(lines.joined(separator: "\n").uppercased(), duration: 8)
+                    ToastHUD.show(lines.joined(separator: "\n"), duration: 8)
                 }
                 if heavyTick {
                     // Cập nhật trạng thái quyền cho app UI (Flutter) đọc.
@@ -215,9 +214,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupMenuBar() {
         let item = NSStatusItem.create()
 
-        // Icon menu bar: chữ V/E trong vòng tròn đặc. V xanh lá (đang gõ tiếng Việt),
-        // E xám mờ (tiếng Anh) — nhìn phát biết đang bật hay tắt.
-        // Click icon -> mở menu pixel-art tự vẽ (thay NSMenu mặc định lạc phong cách).
+        // Icon menu bar: huy hiệu VI xanh chanh (đang gõ tiếng Việt) hoặc EN màu be
+        // (tiếng Anh) — nhìn phát biết đang bật hay tắt.
+        // Click icon -> mở menu tự vẽ (PixelMenuWindow).
         if let button = item.button {
             button.image = Self.menuBarIcon(vietnamese: true)
             button.imagePosition = .imageOnly
@@ -228,12 +227,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = item
     }
 
-    /// Bấm icon menu bar -> mở menu pixel-art ngay dưới icon.
+    /// Bấm icon menu bar -> mở menu ngay dưới icon.
     @objc private func statusItemClicked() {
         showMenuBarMenu()
     }
 
-    /// Dựng & hiện MENU BAR pixel-art. Dựng lại mỗi lần mở nên trạng thái (checkmark
+    /// Dựng & hiện menu thanh trạng thái. Dựng lại mỗi lần mở nên trạng thái (checkmark
     /// Việt/Anh, Telex/VNI, các toggle) luôn tươi — không cần cache NSMenuItem.
     private func showMenuBarMenu() {
         let on = tapController.enabled && Permissions.ready()
@@ -331,8 +330,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Menu gốc
         let items: [PixelMenuItem] = secureInputNotice + [
             .header("Chế độ gõ (⌃ + ⇧)"),
-            .item("Ⓥ  Tiếng Việt", checked: on) { [weak self] in self?.enableVietnamese() },
-            .item("Ⓔ  Tiếng Anh", checked: !on) { [weak self] in self?.enableEnglish() },
+            .segmented([
+                .item("Tiếng Việt", checked: on) { [weak self] in self?.enableVietnamese() },
+                .item("Tiếng Anh", checked: !on) { [weak self] in self?.enableEnglish() },
+            ]),
             .separator,
             .submenu("Bộ gõ", symbol: "keyboard", items: boGoSub),
             .separator,
@@ -353,8 +354,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .separator,
             .item("Mở Cài đặt…", symbol: "gearshape") { [weak self] in self?.openSettingsApp() },
             .separator,
-            .header("ⓘ  Về Bow Go v1.0.10"),
-            .item("⏻  Thoát Bow Go", symbol: "power") { [weak self] in self?.quit() },
+            .header("Bow Go v1.0.10"),
+            .item("Thoát Bow Go", symbol: "power") { [weak self] in self?.quit() },
         ]
 
         PixelMenuWindow.presentBelowStatusItem(title: "Bow Go", items: items, statusItem: statusItem)
@@ -370,7 +371,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Cập nhật icon menu bar theo trạng thái bật/tắt. Checkmark trong menu KHÔNG
-    /// cần cập nhật ở đây nữa: menu pixel-art dựng lại mỗi lần mở nên luôn đọc trạng
+    /// cần cập nhật ở đây nữa: menu dựng lại mỗi lần mở nên luôn đọc trạng
     /// thái tươi (xem showMenuBarMenu).
     private func updateMenuTitle() {
         let on = tapController.enabled && Permissions.ready()
@@ -381,102 +382,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         button.appearsDisabled = false
     }
 
-    /// Đăng ký font pixel (PressStart2P + VT323) từ bundle để cửa sổ lịch sử
-    /// Clipboard dùng được — khớp phong cách pixel của app cài đặt.
-    private static func registerPixelFonts() {
-        let fontFiles = ["PressStart2P-Regular", "VT323-Regular"]
-        for name in fontFiles {
-            guard let url = Bundle.main.url(forResource: name, withExtension: "ttf") else {
-                bowLog("[Font] Không tìm thấy \(name).ttf trong bundle")
-                continue
-            }
-            var error: Unmanaged<CFError>?
-            if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
-                // Bỏ qua lỗi "đã đăng ký" — không nghiêm trọng.
-                bowLog("[Font] Đăng ký \(name) lỗi (có thể đã đăng ký): \(String(describing: error))")
-            }
-        }
-    }
-
-    /// Bản đồ pixel cho chữ cái dùng trên icon menu bar (1 = tô, hàng 0 ở ĐỈNH).
-    /// V, I, E dùng lưới 3×5; N dùng lưới 4×5 để nét chéo rõ, dễ đọc.
-    private static let pixelGlyphs: [Character: [[Int]]] = [
-        "V": [[1, 0, 1],
-              [1, 0, 1],
-              [1, 0, 1],
-              [1, 0, 1],
-              [0, 1, 0]],
-        "I": [[1, 1, 1],
-              [0, 1, 0],
-              [0, 1, 0],
-              [0, 1, 0],
-              [1, 1, 1]],
-        "E": [[1, 1, 1],
-              [1, 0, 0],
-              [1, 1, 0],
-              [1, 0, 0],
-              [1, 1, 1]],
-        "N": [[1, 0, 0, 1],
-              [1, 1, 0, 1],
-              [1, 0, 1, 1],
-              [1, 0, 0, 1],
-              [1, 0, 0, 1]],
-    ]
-
-    /// Icon menu bar: BADGE bo góc + chữ "VI"/"EN" kiểu PIXEL-ART.
-    ///   - vietnamese = true  -> nền xanh lá grass (#5DA130), chữ "VI" — đang gõ tiếng Việt
-    ///   - vietnamese = false -> nền xám, chữ "EN" — tiếng Anh
-    /// Nền bo góc mượt cho gọn; chữ vẽ bằng lưới ô vuông có khe hở -> chất pixel.
+    /// Icon menu bar: huy hiệu bo góc, chữ đậm. VI nền xanh chanh = đang gõ tiếng Việt,
+    /// EN nền be = tiếng Anh; chữ luôn đen nên đọc được trên menu bar sáng lẫn tối.
     /// KHÔNG dùng template để giữ được màu (template sẽ bị macOS tô đen/trắng).
-    private static func menuBarIcon(vietnamese: Bool) -> NSImage? {
-        let side: CGFloat = 18
-        // Màu nền badge: VI = xanh lá grass (#5DA130); EN = xám.
-        let bg: NSColor = vietnamese
-            ? NSColor(red: 0x5D / 255.0, green: 0xA1 / 255.0, blue: 0x30 / 255.0, alpha: 1.0)
-            : NSColor(white: 0.60, alpha: 1.0)
-        let text = vietnamese ? "VI" : "EN"
+    static func menuBarIcon(vietnamese: Bool) -> NSImage {
+        let size = NSSize(width: 22, height: 18)
+        let image = NSImage(size: size, flipped: false) { _ in
+            let badge = NSRect(x: 0, y: 1.5, width: size.width, height: 15)
+            NSColor(vietnamese ? Pixel.accent : Pixel.light.selected).setFill()
+            NSBezierPath(roundedRect: badge, xRadius: 4.5, yRadius: 4.5).fill()
 
-        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
-            // Nền bo góc mượt (badge).
-            let rect = NSRect(x: 0.4, y: 2.0, width: side - 0.8, height: side - 4.0)
-            bg.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: 2.6, yRadius: 2.6).fill()
-
-            // Bố cục lưới chữ: mỗi glyph rộng theo bản đồ, cách nhau 1 cột trống.
-            let chars = Array(text)
-            let widths = chars.map { (Self.pixelGlyphs[$0]?.first?.count) ?? 3 }
-            let glyphH = 5
-            let totalCols = widths.reduce(0, +) + (chars.count - 1)
-
-            // Ô pixel vừa trong nền, chừa lề trong; có khe hở để lộ nét pixel.
-            // padExtra: lề thêm mỗi chiều -> chữ nhỏ lại & nằm gọn giữa badge.
-            let padExtra: CGFloat = 1.6
-            let innerW = rect.width - 3.0 - padExtra * 2
-            let innerH = rect.height - 3.2 - padExtra * 2
-            let cell = min(innerW / CGFloat(totalCols), innerH / CGFloat(glyphH))
-            let gap = cell * 0.16
-            let usedW = cell * CGFloat(totalCols)
-            let usedH = cell * CGFloat(glyphH)
-            let ox = rect.midX - usedW / 2
-            let oy = rect.midY - usedH / 2
-
-            NSColor.white.setFill()
-            var colBase = 0
-            for (idx, ch) in chars.enumerated() {
-                let g = Self.pixelGlyphs[ch] ?? []
-                let gw = widths[idx]
-                for r in 0..<g.count {
-                    for c in 0..<gw where g[r][c] == 1 {
-                        let x = ox + CGFloat(colBase + c) * cell
-                        // Hàng 0 ở ĐỈNH; toạ độ NSImage gốc dưới nên lật trục y.
-                        let y = oy + CGFloat(glyphH - 1 - r) * cell
-                        let px = NSRect(x: x + gap / 2, y: y + gap / 2,
-                                        width: cell - gap, height: cell - gap)
-                        NSBezierPath(rect: px).fill()
-                    }
-                }
-                colBase += gw + 1
-            }
+            let text = NSAttributedString(string: vietnamese ? "VI" : "EN", attributes: [
+                .font: NSFont.systemFont(ofSize: 10.5, weight: .bold),
+                .foregroundColor: NSColor(Pixel.onAccent),
+            ])
+            let t = text.size()
+            text.draw(at: NSPoint(x: badge.midX - t.width / 2, y: badge.midY - t.height / 2))
             return true
         }
         image.isTemplate = false
@@ -619,7 +540,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard AIAssistantService.config.provider == .claude
               ? AIKeychain.hasKey(.claude) || AIKeychain.hasKey(.openai)
               : AIKeychain.hasKey(.openai) || AIKeychain.hasKey(.claude) else {
-            ToastHUD.show("CHƯA NHẬP API KEY — VÀO CÀI ĐẶT")
+            ToastHUD.show("Chưa nhập API key. Nhập ở menu Bow Go")
             return
         }
         AIChatWindow.present()
@@ -628,14 +549,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func enterClaudeKey() { promptAndSaveKey(for: .claude) }
     @objc private func enterOpenAIKey() { promptAndSaveKey(for: .openai) }
 
-    /// Hộp thoại pixel-art nhập & lưu API key vào Keychain của bộ gõ cho một hãng.
+    /// Hộp thoại nhập & lưu API key vào Keychain của bộ gõ cho một hãng.
     private func promptAndSaveKey(for provider: AIProvider) {
         let existing = AIKeychain.read(provider) ?? ""
         AIKeyPromptWindow.presentKey(provider: provider, existingKey: existing) { key in
             AIKeychain.write(key, for: provider)
             ToastHUD.show(key.isEmpty
-                ? "ĐÃ XOÁ API KEY"
-                : "ĐÃ LƯU API KEY \(provider.title.uppercased())")
+                ? "Đã xoá API key"
+                : "Đã lưu API key \(provider.title)")
         }
     }
 
@@ -755,8 +676,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Dùng khi đã cấp quyền mà vẫn không gõ được tiếng Việt / không chụp được màn hình.
             """,
             buttons: [
-                PixelAlertButton("HUỶ", kind: .normal) {},
-                PixelAlertButton("SỬA NGAY", kind: .destructive) { [weak self] in
+                PixelAlertButton("Huỷ", kind: .normal) {},
+                PixelAlertButton("Sửa ngay", kind: .destructive) { [weak self] in
                     self?.performPermissionRepair()
                 },
             ]
@@ -798,7 +719,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Bấm Khởi động lại. Sau khi bật quyền, app sẽ nhận lại.
             """,
             buttons: [
-                PixelAlertButton("KHỞI ĐỘNG LẠI", kind: .primary) { [weak self] in
+                PixelAlertButton("Khởi động lại", kind: .primary) { [weak self] in
                     self?.relaunchApp()
                 },
             ]
@@ -819,8 +740,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Thoát như ⌘Q: \(name) vẫn hỏi lưu nếu còn việc chưa lưu.
             """,
             buttons: [
-                PixelAlertButton("HUỶ", kind: .normal) {},
-                PixelAlertButton("THOÁT", kind: .destructive) { [weak self] in
+                PixelAlertButton("Huỷ", kind: .normal) {},
+                PixelAlertButton("Thoát", kind: .destructive) { [weak self] in
                     self?.quitSecureInputHolder(app, force: false)
                 },
             ]
@@ -847,14 +768,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.awaitSecureInputRelease(after: app, force: force, deadline: deadline)
             }
         case .released:
-            ToastHUD.show("ĐÃ GỠ NHẬP BẢO MẬT — GÕ TIẾNG VIỆT LẠI ĐƯỢC", duration: 3)
+            ToastHUD.show("Đã gỡ Nhập bảo mật, gõ tiếng Việt lại được", duration: 3)
         case .quitButStillOn:
             let lines = [
                 "\(name) đã thoát nhưng Nhập bảo mật vẫn bật",
-                "mở lại menu Bow Go xem app nào đang giữ",
-                "vẫn kẹt: khoá màn hình rồi mở, hoặc đăng xuất",
+                "Mở lại menu Bow Go xem app nào đang giữ",
+                "Vẫn kẹt: khoá màn hình rồi mở, hoặc đăng xuất",
             ]
-            ToastHUD.show(lines.joined(separator: "\n").uppercased(), duration: 8)
+            ToastHUD.show(lines.joined(separator: "\n"), duration: 8)
         case .notQuit where !force:
             PixelAlertWindow.present(
                 title: "\(name) chưa thoát",
@@ -864,14 +785,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Buộc thoát gỡ được ngay nhưng MẤT phần chưa lưu trong \(name).
                 """,
                 buttons: [
-                    PixelAlertButton("ĐỂ SAU", kind: .normal) {},
-                    PixelAlertButton("BUỘC THOÁT", kind: .destructive) { [weak self] in
+                    PixelAlertButton("Để sau", kind: .normal) {},
+                    PixelAlertButton("Buộc thoát", kind: .destructive) { [weak self] in
                         self?.quitSecureInputHolder(app, force: true)
                     },
                 ]
             )
         case .notQuit:
-            ToastHUD.show("KHÔNG THOÁT ĐƯỢC \(name.uppercased())", duration: 3)
+            ToastHUD.show("Không thoát được \(name)", duration: 3)
         }
     }
 

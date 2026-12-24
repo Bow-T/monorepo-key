@@ -1,12 +1,12 @@
 // StickerPickerWindow.swift
 // -------------------------
 // BẢNG DÁN STICKER (emoji ẢNH). Bật bằng phím tắt (mặc định ⌃⇧J) hoặc menu bar,
-// hiện lưới ảnh emoji pixel-art; chọn một cái -> DÁN ẢNH vào ô đang gõ của app trước.
+// hiện lưới ảnh emoji; chọn một cái -> DÁN ẢNH vào ô đang gõ của app trước.
 //
 // Khác SymbolPickerWindow (chèn ký tự Unicode text): ở đây item là NSImage, dán qua
 // clipboard hình ảnh + ⌘V. Ảnh gốc 256×256 -> thu về ~72px khi dán cho vừa inline.
 //
-// Tái dùng: hệ design `Pixel`/`PixelPanel`/`PixelScanlines`, dữ liệu `StickerCatalog`
+// Tái dùng: hệ design `Pixel`/`PixelPanel`, dữ liệu `StickerCatalog`
 // + nạp ảnh `StickerStore`, cách dán như lịch sử Clipboard. KHÔNG qua event tap.
 
 import SwiftUI
@@ -107,19 +107,19 @@ struct StickerPickerView: View {
     }
 
     var body: some View {
-        PixelPanel(fill: t.panel, border: t.outline, shadow: t.shadow) {
+        PixelPanel(tokens: t) {
             VStack(spacing: 0) {
                 header
-                Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+                Rectangle().fill(t.outline).frame(height: Pixel.line)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         if !recentStickers.isEmpty {
-                            sectionLabel("GẦN ĐÂY")
+                            sectionLabel("Gần đây")
                             LazyVGrid(columns: columns, spacing: 8) {
                                 // id dùng slug + "recent" để không đụng key với lưới đầy đủ.
                                 ForEach(recentStickers, id: \.slug) { cell($0, keySuffix: "r") }
                             }
-                            sectionLabel("TẤT CẢ")
+                            sectionLabel("Tất cả")
                         }
                         LazyVGrid(columns: columns, spacing: 8) {
                             ForEach(stickers, id: \.slug) { cell($0, keySuffix: "a") }
@@ -130,7 +130,6 @@ struct StickerPickerView: View {
             }
         }
         .frame(width: 340, height: 400)
-        .overlay(PixelScanlines(color: t.scanline))
         .focused($isFocused)
         .onAppear { isFocused = true }
         .onKeyPress(.escape) { onClose(); return .handled }
@@ -138,19 +137,19 @@ struct StickerPickerView: View {
 
     private func sectionLabel(_ text: String) -> some View {
         Text(text)
-            .font(.pixelHead(7))
+            .font(.system(size: 11, weight: .semibold))
             .foregroundColor(t.textMuted)
     }
 
     private var header: some View {
         HStack(spacing: 8) {
-            PixelWindowDots(outline: t.outline, onClose: onClose)
+            PixelCloseButton(tokens: t, onClose: onClose)
             Spacer()
-            Text("STICKER")
-                .font(.pixelHead(9))
+            Text("Sticker")
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(t.textSecondary)
             Spacer()
-            Color.clear.frame(width: 47, height: 1)
+            Color.clear.frame(width: PixelCloseButton.size, height: 1)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -171,18 +170,12 @@ struct StickerPickerView: View {
             } else {
                 // Thiếu ảnh -> ô trống có dấu ? để lộ vấn đề, không crash.
                 Text("?")
-                    .font(.pixelHead(10))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(t.textMuted)
             }
         }
         .frame(width: 58, height: 58)
-        .background(isHover ? t.inset : Color.clear)
-        .overlay(
-            Rectangle().strokeBorder(
-                isHover ? Pixel.grass : t.outline.opacity(0.2),
-                lineWidth: Pixel.borderThin
-            )
-        )
+        .surface(isHover ? t.selected : t.inset)
         .contentShape(Rectangle())
         .help(sticker.label)
         .onHover { hovering = $0 ? hoverKey : nil }

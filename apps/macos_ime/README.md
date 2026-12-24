@@ -15,7 +15,7 @@ apps/macos_ime/
 │       ├── Engine.swift     # bộ não: bọc core Rust (gõ âm tiết) + macro/auto-correct
 │   └── CVietCore/           # module C trỏ tới header core Rust packages/viet_core
 │       └── AIProvider.swift # logic THUẦN của Trợ lý AI + chat (dựng request/parse)
-├── App/                     # APP macOS — CGEvent tap + menu bar + UI pixel-art
+├── App/                     # APP macOS — CGEvent tap + menu bar + UI
 │   ├── main.swift               # điểm vào (app accessory, ẩn Dock)
 │   ├── AppDelegate.swift        # vòng đời + menu bar + health check + wiring tính năng
 │   ├── EventTapController.swift # CGEvent tap: bắt phím/phím tắt -> engine -> gõ thay
@@ -28,19 +28,19 @@ apps/macos_ime/
 │   ├── StatsTracker.swift       # thống kê gõ (Việt/Anh) -> stats.json
 │   ├── SelectionCounter.swift   # đếm từ & ký tự vùng bôi đen
 │   ├── TextTransformService.swift # biến đổi text bôi đen (HOA/thường/tính biểu thức…)
-│   ├── PixelAlertWindow.swift   # hộp thoại pixel-art dùng chung
+│   ├── PixelAlertWindow.swift   # hộp thoại dùng chung
 │   │   # — Trợ lý AI & Trò chuyện AI —
 │   ├── AIProvider.swift → (ở VietEngine)  # logic thuần
 │   ├── AIKeychain.swift         # lưu API key trong Keychain bộ gõ (KHÔNG vào settings.json)
 │   ├── AIAssistantService.swift # 4 thao tác 1-phát trên vùng bôi đen (đọc AX/clipboard)
-│   ├── AIResultWindow.swift     # popup kết quả pixel-art (Copy + "Hỏi tiếp →")
-│   ├── AIKeyPromptWindow.swift  # hộp thoại nhập API key / hỏi tự do (pixel-art)
-│   ├── AIChatWindow.swift       # cửa sổ TRÒ CHUYỆN nhiều lượt + sidebar lịch sử (pixel-art)
+│   ├── AIResultWindow.swift     # popup kết quả (Copy + "Hỏi tiếp →")
+│   ├── AIKeyPromptWindow.swift  # hộp thoại nhập API key / hỏi tự do
+│   ├── AIChatWindow.swift       # cửa sổ TRÒ CHUYỆN nhiều lượt + sidebar lịch sử
 │   ├── AIChatService.swift      # gửi cuộc chat qua URLSession, ghép câu trả lời
 │   ├── ChatHistoryStore.swift   # lưu nhiều cuộc chat -> ai_chats.json
 │   │   # — Clipboard / picker / ảnh —
 │   ├── ClipboardManager.swift   # theo dõi & lưu lịch sử clipboard (text + ảnh)
-│   ├── ClipboardHistoryWindow.swift # UI lịch sử clipboard (định nghĩa hệ design Pixel)
+│   ├── ClipboardHistoryWindow.swift # UI lịch sử clipboard + bảng màu Guildhall (`enum Pixel`)
 │   ├── SymbolPickerWindow.swift # bảng ký tự/emoji (⌃⇧K)
 │   ├── StickerPickerWindow.swift + StickerStore.swift # bảng sticker ảnh (⌃⇧J)
 │   ├── RecentPickerStore.swift  # "gần đây" (MRU) cho các bảng chọn
@@ -79,10 +79,6 @@ cd apps/macos_ime
 bash scripts/build-app.sh        # build + ký -> "build/Bow Go.app"
 open "build/Bow Go.app"
 ```
-
-> **Muốn xem UI pixel-art (font pixel) đúng?** Font `VT323`/`Press Start 2P` chỉ nạp
-> khi chạy **bản .app** (đọc từ bundle). Chạy binary trần `.build/debug/BowGo` sẽ
-> KHÔNG có font pixel — luôn `build-app.sh` rồi `open` để nhìn giao diện thật.
 
 Lần đầu chạy, app sẽ xin **2 quyền** (bắt buộc của mọi bộ gõ macOS):
 
@@ -123,15 +119,15 @@ Cấu hình bật/tắt & đổi phím tắt trong app Cài đặt (Flutter). Ph
 dung chat **được gửi ra API bên ngoài** và (với chat) lưu tại máy ở
 `~/Library/Application Support/BowGo/ai_chats.json` — có nút xoá từng cuộc / xoá hết.
 
-### Giao diện (pixel-art)
+### Giao diện (Guildhall)
 
 | Trò chuyện với AI (nhiều lượt + lịch sử) | Kết quả thao tác 1-phát |
 |---|---|
 | ![Cửa sổ trò chuyện AI](docs/ai-chat.png) | ![Popup kết quả Trợ lý AI](docs/ai-result.png) |
 
 *Bên trái: cửa sổ chat với sidebar lịch sử các cuộc. Bên phải: popup kết quả có nút
-Copy và "Hỏi tiếp →" (chuyển thành cuộc trò chuyện). Toàn bộ dùng hệ design pixel-art
-dùng chung (font VT323/Press Start 2P, viền vuông, panel parchment).*
+Copy và "Hỏi tiếp →" (chuyển thành cuộc trò chuyện). Mọi cửa sổ dùng chung bảng màu
+sáng / tối ở `enum Pixel` (`ClipboardHistoryWindow.swift`), trùng `AppTokens` bên Flutter.*
 
 > Cấu hình bật/tắt & đổi phím tắt ở **app Cài đặt (Flutter)** — xem giao diện trang
 > chính trong [`apps/settings_ui/README.md`](../settings_ui/README.md).

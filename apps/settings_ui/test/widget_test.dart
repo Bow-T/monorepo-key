@@ -1,6 +1,6 @@
 // widget_test.dart
 // ----------------
-// Smoke test: app cài đặt dựng được và hiển thị tiêu đề "BOW GO".
+// Smoke test: app cài đặt dựng được và hiển thị tiêu đề "Bow Go".
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,7 +17,7 @@ void main() {
       ),
     );
 
-    expect(find.text('BOW GO'), findsOneWidget);
-    expect(find.text('TELEX'), findsWidgets);
+    expect(find.text('Bow Go'), findsOneWidget);
+    expect(find.text('Telex'), findsWidgets);
   });
 }

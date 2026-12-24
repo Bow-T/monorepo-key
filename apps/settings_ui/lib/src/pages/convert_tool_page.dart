@@ -70,8 +70,7 @@ class _ConvertToolPageState extends State<ConvertToolPage> {
     final out = _output;
 
     return Scaffold(
-      body: ScanlineOverlay(
-        child: SafeArea(
+      body: SafeArea(
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
@@ -84,7 +83,7 @@ class _ConvertToolPageState extends State<ConvertToolPage> {
                     const SizedBox(height: AppSpacing.lg),
 
                     // ── Bảng mã: từ → đến ─────────────────────────────────
-                    _panel(context, 'BẢNG MÃ', Row(
+                    _panel(context, 'Bảng mã', Row(
                       children: [
                         Expanded(child: _codeDropdown(context, _from,
                             (v) => setState(() => _from = v))),
@@ -99,41 +98,37 @@ class _ConvertToolPageState extends State<ConvertToolPage> {
                     const SizedBox(height: AppSpacing.md),
 
                     // ── Phép biến đổi ─────────────────────────────────────
-                    _panel(context, 'BIẾN ĐỔI', Wrap(
+                    _panel(context, 'Biến đổi', Wrap(
                       spacing: AppSpacing.xs,
                       runSpacing: AppSpacing.xs,
                       children: [
-                        _opChip(context, _Op.none, 'GIỮ NGUYÊN'),
-                        _opChip(context, _Op.removeDiacritics, 'BỎ DẤU'),
-                        _opChip(context, _Op.upper, 'HOA HẾT'),
-                        _opChip(context, _Op.lower, 'THƯỜNG HẾT'),
-                        _opChip(context, _Op.capWords, 'HOA MỖI TỪ'),
-                        _opChip(context, _Op.capFirst, 'HOA ĐẦU CÂU'),
+                        _opChip(context, _Op.none, 'Giữ nguyên'),
+                        _opChip(context, _Op.removeDiacritics, 'Bỏ dấu'),
+                        _opChip(context, _Op.upper, 'Hoa hết'),
+                        _opChip(context, _Op.lower, 'Thường hết'),
+                        _opChip(context, _Op.capWords, 'Hoa mỗi từ'),
+                        _opChip(context, _Op.capFirst, 'Hoa đầu câu'),
                       ],
                     )),
                     const SizedBox(height: AppSpacing.md),
 
                     // ── Input ─────────────────────────────────────────────
-                    _panel(context, 'VĂN BẢN NGUỒN', Container(
-                      decoration: BoxDecoration(
-                        color: t.inset,
-                        border: Border.all(color: t.outline, width: AppBorders.thin),
-                      ),
+                    _panel(context, 'Văn bản nguồn', Container(
+                      decoration: surface(t.inset, border: t.outline),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: TextField(
                         controller: _input,
                         maxLines: 4,
                         minLines: 3,
-                        cursorColor: AppColors.cyan,
-                        cursorWidth: 3,
+                        cursorColor: t.accentText,
+                        cursorWidth: 2,
                         style: TextStyle(
-                            fontFamily: AppFonts.body,
-                            fontSize: 18,
+                            fontSize: 14,
                             color: t.textPrimary),
                         decoration: InputDecoration(
                           hintText: 'Dán hoặc gõ văn bản…',
                           hintStyle: TextStyle(
-                              fontFamily: AppFonts.body, color: t.textMuted),
+                              color: t.textMuted),
                           border: InputBorder.none,
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -143,32 +138,27 @@ class _ConvertToolPageState extends State<ConvertToolPage> {
                     const SizedBox(height: AppSpacing.md),
 
                     // ── Output ────────────────────────────────────────────
-                    _panel(context, 'KẾT QUẢ', Column(
+                    _panel(context, 'Kết quả', Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Container(
                           constraints: const BoxConstraints(minHeight: 72),
-                          decoration: BoxDecoration(
-                            color: AppColors.cyan.withValues(alpha: 0.12),
-                            border: Border.all(
-                                color: AppColors.cyan, width: AppBorders.thin),
-                          ),
+                          decoration: surface(AppColors.accent.withValues(alpha: 0.22), border: t.accentText),
                           padding: const EdgeInsets.all(12),
                           alignment: Alignment.topLeft,
                           child: SelectableText(
                             out.isEmpty ? '—' : out,
                             style: TextStyle(
-                              fontFamily: AppFonts.body,
-                              fontSize: 18,
+                              fontSize: 14,
                               color: out.isEmpty ? t.textMuted : t.textPrimary,
                             ),
                           ),
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         PixelButton(
-                          label: 'COPY KẾT QUẢ',
+                          label: 'Copy kết quả',
                           icon: Iconsax.copy,
-                          color: AppColors.cyan,
+                          color: AppColors.accent,
                           onPressed: out.isEmpty
                               ? null
                               : () {
@@ -190,7 +180,6 @@ class _ConvertToolPageState extends State<ConvertToolPage> {
             ),
           ),
         ),
-      ),
     );
   }
 
@@ -207,12 +196,11 @@ class _ConvertToolPageState extends State<ConvertToolPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('CHUYỂN MÃ',
-                  style: Theme.of(context).textTheme.displaySmall),
+              Text('Chuyển mã',
+                  style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 4),
-              Text('UNICODE · TCVN3 · VNI · BỎ DẤU',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: context.tokens.textMuted)),
+              Text('Unicode · TCVN3 · VNI · bỏ dấu',
+                  style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ),
@@ -227,8 +215,7 @@ class _ConvertToolPageState extends State<ConvertToolPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: context.tokens.textSecondary)),
+              style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
           body,
         ],
@@ -240,18 +227,19 @@ class _ConvertToolPageState extends State<ConvertToolPage> {
       BuildContext context, CodeTable value, ValueChanged<CodeTable> onChanged) {
     final t = context.tokens;
     return Container(
-      decoration: BoxDecoration(
-        color: t.inset,
-        border: Border.all(color: t.outline, width: AppBorders.thin),
-      ),
+      decoration: surface(t.inset, border: t.outline),
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<CodeTable>(
           value: value,
           isExpanded: true,
           dropdownColor: t.panel,
-          style: TextStyle(
-              fontFamily: AppFonts.body, fontSize: 16, color: t.textPrimary),
+          borderRadius: BorderRadius.circular(AppRadii.control),
+          // Lấy từ theme: style này THAY hẳn style kế thừa, thiếu thì mất font.
+          style: Theme.of(context)
+              .textTheme
+              .bodyMedium
+              ?.copyWith(color: t.textPrimary),
           items: const [
             DropdownMenuItem(value: CodeTable.unicode, child: Text('Unicode')),
             DropdownMenuItem(value: CodeTable.tcvn3, child: Text('TCVN3 (ABC)')),
@@ -273,16 +261,12 @@ class _ConvertToolPageState extends State<ConvertToolPage> {
       onTap: () => setState(() => _op = op),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.purple : t.inset,
-          border: Border.all(color: t.outline, width: AppBorders.thin),
-        ),
+        decoration: surface(selected ? AppColors.accent : t.inset, border: t.outline),
         child: Text(
           label,
           style: TextStyle(
-            fontFamily: AppFonts.body,
-            fontSize: 14,
-            color: selected ? Colors.white : t.textSecondary,
+            fontSize: 13,
+            color: selected ? AppColors.onAccent : t.textSecondary,
           ),
         ),
       ),

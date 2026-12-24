@@ -7,7 +7,7 @@
 //   - ImageAnalysisOverlayView: lớp phủ cho phép bôi đen/copy như Preview.
 //
 // Dùng ở 2 chỗ: nút COPY TEXT trên overlay chụp màn hình, và nút OCR trên các
-// mục ảnh trong cửa sổ lịch sử Clipboard. Khung cửa sổ theo phong cách pixel
+// mục ảnh trong cửa sổ lịch sử Clipboard. Khung cửa sổ theo hệ thiết kế
 // (dùng chung design tokens `Pixel` với ClipboardHistoryWindow).
 
 import AppKit
@@ -27,7 +27,7 @@ final class LiveTextWindow: NSPanel {
     static func present(image: NSImage, onDismiss: (() -> Void)? = nil) {
         Task { @MainActor in
             guard ImageAnalyzer.isSupported else {
-                ToastHUD.show("MÁY KHÔNG HỖ TRỢ NHẬN DẠNG CHỮ")
+                ToastHUD.show("Máy không hỗ trợ nhận dạng chữ")
                 onDismiss?()
                 return
             }
@@ -38,14 +38,14 @@ final class LiveTextWindow: NSPanel {
                     configuration: ImageAnalyzer.Configuration([.text])
                 )
                 guard !analysis.transcript.isEmpty else {
-                    ToastHUD.show("KHÔNG THẤY CHỮ TRONG ẢNH")
+                    ToastHUD.show("Không thấy chữ trong ảnh")
                     onDismiss?()
                     return
                 }
                 show(image: image, analysis: analysis, onDismiss: onDismiss)
             } catch {
                 bowLog("[LiveText] Phân tích ảnh thất bại: \(error)")
-                ToastHUD.show("KHÔNG NHẬN DẠNG ĐƯỢC CHỮ")
+                ToastHUD.show("Không nhận dạng được chữ")
                 onDismiss?()
             }
         }
@@ -153,7 +153,7 @@ final class LiveTextWindow: NSPanel {
             if overlay.hasActiveTextSelection, !overlay.selectedText.isEmpty {
                 copyText(overlay.selectedText, close: false)
             } else {
-                ToastHUD.show("TRỎ VÀO CHỮ VÀ BÔI ĐEN TRƯỚC ĐÃ")
+                ToastHUD.show("Trỏ vào chữ và bôi đen trước đã")
             }
             return true
         }
@@ -164,7 +164,7 @@ final class LiveTextWindow: NSPanel {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(text, forType: .string)
-        ToastHUD.show("ĐÃ COPY TEXT")
+        ToastHUD.show("Đã copy chữ")
         if close { dismiss() }
     }
 }
@@ -182,13 +182,13 @@ private struct LiveTextPanelView: View {
     private var t: Pixel.Tokens { Pixel.tokens(for: colorScheme) }
 
     var body: some View {
-        PixelPanel(fill: t.panel, border: t.outline, shadow: t.shadow) {
+        PixelPanel(tokens: t) {
             VStack(spacing: 0) {
                 header
-                Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+                Rectangle().fill(t.outline).frame(height: Pixel.line)
                 LiveTextImageView(image: image, overlay: overlay)
                     .frame(width: imageSize.width, height: imageSize.height)
-                Rectangle().fill(t.outline).frame(height: Pixel.borderThin)
+                Rectangle().fill(t.outline).frame(height: Pixel.line)
                 footer
             }
         }
@@ -196,30 +196,22 @@ private struct LiveTextPanelView: View {
 
     private var header: some View {
         HStack(spacing: 9) {
-            PixelWindowDots(outline: t.outline, onClose: onClose)
+            PixelCloseButton(tokens: t, onClose: onClose)
 
-            Image(systemName: "text.viewfinder")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundColor(.white)
-                .frame(width: 18, height: 18)
-                .background(Pixel.leaf)
-                .overlay(Rectangle().strokeBorder(t.outline, lineWidth: 2))
-
-            Text("COPY CHỮ TRONG ẢNH")
-                .font(.pixelHead(8))
+            Text("Copy chữ trong ảnh")
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(t.textPrimary)
                 .lineLimit(1)
 
             Spacer()
 
             Button(action: onCopyAll) {
-                Text("COPY HẾT")
-                    .font(.pixelHead(7))
-                    .foregroundColor(.white)
+                Text("Copy hết")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(Pixel.onAccent)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
-                    .background(Pixel.grass)
-                    .overlay(Rectangle().strokeBorder(t.outline, lineWidth: 2))
+                    .surface(Pixel.accent, radius: Pixel.smallRadius)
             }
             .buttonStyle(.plain)
         }
@@ -228,8 +220,8 @@ private struct LiveTextPanelView: View {
     }
 
     private var footer: some View {
-        Text("TRỎ VÀO CHỮ ĐỂ BÔI ĐEN • ⌘C COPY • ESC ĐÓNG")
-            .font(.pixelHead(7))
+        Text("Trỏ vào chữ để bôi đen · ⌘C copy · Esc đóng")
+            .font(.system(size: 11, weight: .semibold))
             .foregroundColor(t.textMuted)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
