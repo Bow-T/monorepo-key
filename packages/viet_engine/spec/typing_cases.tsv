@@ -877,3 +877,36 @@ telex	modern	bowri	bởi
 telex	modern	bowir	bởi
 vni	modern	bo73i	bởi
 vni	modern	bo7i3	bởi
+
+# --- "uu" + móc gõ ở cuối: móc chữ u ĐẦU (lưu, cứu), gõ lại thì gỡ ---
+telex	modern	luuw	lưu
+telex	modern	cuuws	cứu
+telex	modern	cuusw	cứu
+telex	modern	huuwx	hữu
+telex	modern	LUUW	LƯU
+telex	modern	luuww	luuw
+telex	modern	luuw<	luu
+telex	modern	luwu	lưu
+vni	modern	luu7	lưu
+vni	modern	cuu71	cứu
+vni	modern	luu77	luu7
+telex	modern	luuuw	luuư
+telex	modern	uwuw	ưư
+vni	modern	u7u7	ưư
+telex	modern	uwuww	ưuw
+vni	modern	u7u77	ưu7
+telex	modern	uwusw	ưứ
+vni	modern	u7u17	ưứ
+telex	modern	luuwsw	lúuw
+
+# --- 'i' của "gi" không thuộc cụm nguyên âm: móc gõ ở cuối vẫn ra giữa, giường ---
+telex	modern	giuawx	giữa
+telex	modern	giuaxw	giữa
+telex	modern	giuongwf	giường
+telex	modern	giuoiws	giưới
+telex	modern	giuaww	giuaw
+telex	modern	giuowngf	giường
+telex	modern	giw	giư
+telex	modern	quaw	quă
+vni	modern	giua74	giữa
+vni	modern	giuong72	giường

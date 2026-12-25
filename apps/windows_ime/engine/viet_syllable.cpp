@@ -277,8 +277,8 @@ bool VietSyllable::IsValidToneless(const std::u32string& rawSyllable) {
     const auto* initial = MatchPrefix(s, Initials());
     if (IsRime(initial ? s.substr(initial->size()) : s)) return true;
     // 'i' vừa thuộc phụ âm đầu "gi" vừa là nguyên âm chính: chỉ có "gì", "gìn", "gìm",
-    // "gích" ("gift", "gist" là tiếng Anh).
-    return s == U"gi" || s == U"gin" || s == U"gim" || s == U"gich";
+    // "gích" ("gift", "gist" là tiếng Anh). Tương tự 'u' của "qu" trong "quýu".
+    return s == U"gi" || s == U"gin" || s == U"gim" || s == U"gich" || s == U"quyu";
 }
 
 std::u32string VietSyllable::StripTone(const std::u32string& display) {

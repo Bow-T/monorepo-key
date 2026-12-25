@@ -291,11 +291,11 @@ impl Engine {
     /// (Telex -> gõ tắt 'ư', VNI -> giữ số thô).
     fn apply_horn_to_nucleus(&mut self, allow_breve: bool) -> Option<Diacritic> {
         let (vs, ve) = self.vowel_nucleus_range()?;
+        let vs = self.skip_qu_gi(vs);
         if ve > vs {
             let a = low(self.letters[vs].base);
             let b = low(self.letters[vs + 1].base);
-            let part_of_qu = vs >= 1 && low(self.letters[vs - 1].base) == 'q';
-            if a == 'u' && b == 'o' && !part_of_qu {
+            if a == 'u' && b == 'o' {
                 // "thuo": luôn móc 'o', móc thêm 'u' khi có phụ âm cuối (thương / thuở).
                 let is_thuo = vs >= 2 && low(self.letters[vs - 2].base) == 't' && low(self.letters[vs - 1].base) == 'h';
                 if is_thuo {
@@ -319,7 +319,13 @@ impl Engine {
                 self.letters[vs + 1].mark = Mark::Horn;
                 return Some(Diacritic::Applied);
             }
-            if a == 'u' && b == 'a' && !part_of_qu {
+            // "ua" / "uu" -> "ưa" / "ưu": chỉ móc 'u' đầu. "uu" dài hơn là kéo dài nguyên âm;
+            // "ưu" mà phím ngay trước (bỏ qua phím-thanh) là 'u' thì móc nốt chữ 'u' đó
+            // ("uwuw" -> "ưư"); "ưư" thì gỡ chữ sau.
+            let prev_key = self.raw_keys.iter().rev().skip(1).map(|&k| low(k)).find(|&k| !"sfrxjz012345".contains(k));
+            let second_u = self.letters[vs + 1].mark == Mark::Horn
+                || (self.letters[vs].mark == Mark::Horn && prev_key == Some('u'));
+            if a == 'u' && (b == 'a' || (b == 'u' && ve == vs + 1 && !second_u)) {
                 if self.letters[vs].mark == Mark::Horn {
                     self.letters[vs].mark = Mark::None;
                     return Some(Diacritic::Cancelled);
@@ -330,9 +336,8 @@ impl Engine {
         }
 
         // Một nguyên âm nhận móc/trăng: nguyên âm hợp lệ gần cuối cụm nhất.
-        let start = self.skip_qu_gi(vs);
         let allowed: &[char] = if allow_breve { &['a', 'o', 'u'] } else { &['o', 'u'] };
-        let target = (start..=ve).rev().find(|&i| allowed.contains(&low(self.letters[i].base)))?;
+        let target = (vs..=ve).rev().find(|&i| allowed.contains(&low(self.letters[i].base)))?;
         let mark = if low(self.letters[target].base) == 'a' { Mark::Breve } else { Mark::Horn };
         Some(if self.letters[target].mark == mark { self.remove_mark_at(target) } else { self.set_mark_at(mark, target) })
     }
