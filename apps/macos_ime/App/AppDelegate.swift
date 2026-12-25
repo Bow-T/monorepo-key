@@ -354,7 +354,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .separator,
             .item("Mở Cài đặt…", symbol: "gearshape") { [weak self] in self?.openSettingsApp() },
             .separator,
-            .header("Bow Go v1.0.10"),
+            .header("Bow Go v1.0.11"),
             .item("Thoát Bow Go", symbol: "power") { [weak self] in self?.quit() },
         ]
 
