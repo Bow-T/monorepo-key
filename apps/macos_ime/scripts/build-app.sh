@@ -73,7 +73,9 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
 PLIST
 echo "==> 3.5/4 Tích hợp Settings UI (Flutter)…"
 cd "$ROOT/../../apps/settings_ui"
-fvm flutter build macos --release
+# Chỉ build kiến trúc của máy, như bộ gõ ở bước 1. Bản universal còn hỏng với Xcode 27:
+# Flutter kiểm hai kiến trúc bằng một lệnh `lipo -verify_arch`, lipo mới không nhận.
+FLUTTER_XCODE_ARCHS="$(uname -m)" fvm flutter build macos --release
 HELPERS_DIR="$APP_DIR/Contents/Helpers"
 mkdir -p "$HELPERS_DIR"
 rm -rf "$HELPERS_DIR/Bow Go.app"
