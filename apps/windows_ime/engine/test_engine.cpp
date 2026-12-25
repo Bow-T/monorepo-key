@@ -199,9 +199,43 @@ void CheckSharedCases(const char* path) {
     }
 }
 
+// Bộ ca "Tự khôi phục tiếng Anh" dùng chung với Dart/Swift (spec/restore_cases.tsv).
+// Mỗi dòng: keys<TAB>từ còn lại trên màn hình sau khi nhấn Space.
+void CheckRestoreCases(const char* path) {
+    std::ifstream in(path, std::ios::binary);
+    int count = 0;
+    for (std::string line; std::getline(in, line);) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();  // checkout CRLF trên Windows
+        if (line.empty() || line[0] == '#') continue;
+        const size_t tab = line.find('\t');
+        if (tab == std::string::npos) {
+            ++g_fail;
+            std::cout << "  FAIL: restore_cases.tsv sai định dạng: \"" << line << "\"\n";
+            continue;
+        }
+        ++count;
+        const std::u32string keys = U8(line.substr(0, tab));
+        VietEngine engine;
+        std::u32string display;
+        for (char32_t ch : keys) display = engine.Process(ch).value_or(U"");
+        const std::u32string got = EnglishRestoreKeys(keys, display).value_or(display);
+        if (got == U8(line.substr(tab + 1))) {
+            ++g_pass;
+        } else {
+            ++g_fail;
+            std::cout << "  FAIL: restore \"" << line.substr(0, tab) << "\" = \"" << ToU8(got)
+                      << "\"  (mong đợi \"" << line.substr(tab + 1) << "\")\n";
+        }
+    }
+    if (count == 0) {
+        ++g_fail;
+        std::cout << "  FAIL: không nạp được ca nào từ " << path << "\n";
+    }
+}
+
 }  // namespace
 
-// BOWGO_TYPING_CASES: đường dẫn tuyệt đối do CMake truyền (target_compile_definitions).
+// BOWGO_TYPING_CASES, BOWGO_RESTORE_CASES: đường dẫn tuyệt đối do CMake truyền (target_compile_definitions).
 
 int main() {
     // ── Telex cơ bản ──────────────────────────────────────────────────────
@@ -508,6 +542,7 @@ int main() {
     checkCorrect("nhièu", "nhiều", AutoCorrectResult::Reason::Dictionary);
 
     CheckSharedCases(BOWGO_TYPING_CASES);
+    CheckRestoreCases(BOWGO_RESTORE_CASES);
 
     // ── Lớp bọc FFI: chữ ngoài BMP (UTF-8 4 byte) đi nguyên vẹn; scalar không hợp lệ
     //    là phím ngắt từ ──────────────────────────────────────────────────────────────

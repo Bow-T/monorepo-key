@@ -133,7 +133,7 @@ public final class VietEngine {
     }
 
     /// Quyết định khôi phục (thuần, không trạng thái) — caller tự giữ buffer.
-    /// Trả `rawKeys` để khôi phục, hoặc nil nếu nên giữ nguyên dạng tiếng Việt.
+    /// Trả chuỗi cần gõ lại, hoặc nil nếu nên giữ nguyên chữ đang hiện.
     ///   - rawKeys: chuỗi phím thô ASCII của cả từ (vd "terminal").
     ///   - display: chuỗi đang hiển thị (có thể đã bị biến dạng, vd "terminäl").
     public static func englishRestoreKeys(rawKeys: String, display: String) -> String? {
@@ -141,10 +141,14 @@ public final class VietEngine {
         // Engine có thực sự biến dạng không? Hiển thị trùng phím thô -> không
         // có gì để khôi phục ("test" giữ "test").
         guard display.lowercased() != rawKeys.lowercased() else { return nil }
+        if EnglishRestore.englishAsTyped.contains(rawKeys) { return rawKeys }
         // Hiển thị vẫn là âm tiết tiếng Việt hợp lệ -> giữ (ưu tiên tiếng Việt).
         if VietSyllable.isValidDisplay(display) { return nil }
-        // Biến dạng + không hợp lệ tiếng Việt -> khôi phục phím thô.
-        return rawKeys
+        if VietSyllable.isElongated(rawKeys: rawKeys, display: display) { return nil }
+        // Biến dạng + không hợp lệ tiếng Việt -> khôi phục phím thô, trừ phím gõ đúp để bỏ
+        // dấu ("wworrk"). Ra đúng chữ đang hiện thì không có gì để gõ lại.
+        let keys = EnglishRestore.intendedKeys(rawKeys: rawKeys, display: display)
+        return keys.lowercased() == display.lowercased() ? nil : keys
     }
 
     /// Số ký tự đang hiển thị cho từ hiện tại (caller cần để biết xoá bao nhiêu khi

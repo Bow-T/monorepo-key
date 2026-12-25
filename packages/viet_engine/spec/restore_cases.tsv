@@ -1,0 +1,203 @@
+# restore_cases.tsv — BỘ CA DÙNG CHUNG cho "Tự khôi phục tiếng Anh" (Telex).
+#
+# Bản Dart, Swift và C++ đều nạp file này. Mỗi dòng 2 cột cách nhau bằng TAB; dòng trống
+# và dòng mở đầu '#' bỏ qua.
+#   keys      dãy phím gõ vào một engine mới
+#   expected  từ còn lại trên màn hình sau khi nhấn Space, lúc bật khôi phục tiếng Anh
+
+# --- Tiếng Việt thật: phải giữ, không trả về phím thô ---
+gif	gì
+gir	gỉ
+ginf	gìn
+Gif	Gì
+gieengs	giếng
+giuwax	giữa
+giaf	già
+ruwowuj	rượu
+huwowu	hươu
+buwowus	bướu
+khuwowus	khướu
+ngoefo	ngoèo
+khoeor	khoẻo
+ngueefu	nguều
+quys	quý
+quoocs	quốc
+khuyru	khuỷu
+tieengs	tiếng
+nuowngs	nướng
+hoaf	hoà
+aas	ấ
+xoong	xông
+
+# --- Chữ HOA có dấu thanh ---
+Owr	Ở
+OWR	Ở
+Uwf	Ừ
+AAsn	Ấn
+Anhs	Ánh
+TIEENGS	TIẾNG
+VIEETJ	VIỆT
+DDUWOWCJ	ĐƯỢC
+RUWOWUJ	RƯỢU
+
+# --- Kéo dài nguyên âm cuối ---
+roofiiii	rồiiii
+owiii	ơiii
+ddaauuu	đâuuu
+ddiiii	điiii
+quasaaaa	quáaaa
+roofii	rồii
+oiiif	òiii
+wsiiii	ứiiii
+wowiiii	ươiiii
+
+# --- Gõ đúp để bỏ dấu: giữ chữ đang hiện, không trả lại phím đúp ---
+logwworrd	logword
+wworrk	work
+wwindows	windows
+tesst	test
+lisst	list
+tassk	task
+lefft	left
+giffts	gifts
+sofft	soft
+forr	for
+carr	car
+serrverr	server
+userr	user
+texxt	text
+boxx	box
+lenss	lens
+itss	its
+dayss	days
+toool	tool
+addd	add
+passs	pass
+offf	off
+newss	news
+newsspaper	newspaper
+newsspoll	newspoll
+purrple	purple
+kiwwi	kiwi
+taiwwan	taiwan
+ww	w
+
+# --- Từ tiếng Anh ngắn gõ thẳng ra âm tiết Việt nên bắt buộc phải gõ đúp ---
+iff	if
+iss	is
+ass	as
+uss	us
+hiss	his
+hass	has
+thiss	this
+buss	bus
+giff	gif
+reff	ref
+morre	more
+corre	core
+herre	here
+therre	there
+thesse	these
+seee	see
+treee	tree
+
+# --- Tiếng Anh gõ thẳng: khôi phục phím thô ---
+waht	waht
+work	work
+word	word
+logword	logword
+windows	windows
+sorry	sorry
+error	error
+mirror	mirror
+arrow	arrow
+message	message
+issue	issue
+boss	boss
+less	less
+success	success
+address	address
+embarrassment	embarrassment
+off	off
+offline	offline
+coffee	coffee
+different	different
+password	password
+passport	passport
+passkey	passkey
+misspell	misspell
+google	google
+feedback	feedback
+hello	hello
+hellooo	hellooo
+cheese	cheese
+referee	referee
+guru	guru
+iris	iris
+bazaar	bazaar
+misstep	misstep
+errno	errno
+abyss	abyss
+pyrrole	pyrrole
+powwow	powwow
+terminal	terminal
+www	www
+wwf	wwf
+doses	doses
+roses	roses
+newword	newword
+offtopic	offtopic
+accesskey	accesskey
+classpath	classpath
+Exxon	Exxon
+Wii	Wii
+wooo	wooo
+
+newsstand	newsstand
+waaa	waaa
+
+# --- "gi" + âm cuối: chỉ "gì", "gìn", "gìm", "gích" là tiếng Việt ---
+gimf	gìm
+gichs	gích
+gift	gift
+gifts	gifts
+gist	gist
+gifs	gifs
+
+# --- Âm tiết kết bằng c/ch/p/t chỉ nhận dấu sắc hoặc nặng: dấu khác là tiếng Anh ---
+next	next
+text	text
+left	left
+soft	soft
+port	port
+art	art
+arch	arch
+motj	mọt
+toots	tốt
+hocj	học
+ddepj	đẹp
+sachs	sách
+
+# --- Từ hay gặp mà gõ đúp trước nguyên âm mới ra được ---
+losse	lose
+chosse	chose
+mussic	music
+bassic	basic
+resset	reset
+durring	during
+borring	boring
+bussy	busy
+chaoss	chaos
+sorre	sore
+
+# --- Viết HOA mà gõ thẳng là tiếng Anh, không phải "Ì", "Ỏ", "ÚA" ---
+If	If
+Is	Is
+Of	Of
+Or	Or
+US	US
+OS	OS
+USA	USA
+AWS	AWS
+ARM	ARM
+Iff	If

@@ -20,6 +20,7 @@
 // packages/viet_core/src/engine.rs. Hai bản phải cho ra KẾT QUẢ GIỐNG HỆT trên bộ ca
 // chuẩn spec/typing_cases.tsv.
 
+import 'english_restore.dart';
 import 'viet_model.dart';
 import 'viet_table.dart';
 import 'viet_syllable.dart';
@@ -73,7 +74,7 @@ class VietEngine {
 
   /// TỰ KHÔI PHỤC TIẾNG ANH (thuần, không trạng thái) — khớp
   /// `VietEngine.englishRestoreKeys` của bản Swift.
-  /// Trả `rawKeys` để khôi phục, hoặc null nếu nên giữ nguyên dạng tiếng Việt.
+  /// Trả chuỗi cần gõ lại, hoặc null nếu nên giữ nguyên chữ đang hiện.
   ///   - rawKeys: chuỗi phím thô ASCII của cả từ (vd "terminal").
   ///   - display: chuỗi đang hiển thị (có thể đã bị biến dạng, vd "terminäl").
   ///
@@ -82,8 +83,14 @@ class VietEngine {
   static String? englishRestoreKeys({required String rawKeys, required String display}) {
     if (rawKeys.isEmpty) return null;
     if (display.toLowerCase() == rawKeys.toLowerCase()) return null; // không biến dạng
-    if (VietSyllable.isValidDisplay(display)) return null; // vẫn hợp lệ VN -> giữ
-    return rawKeys;
+    if (EnglishRestore.englishAsTyped.contains(rawKeys)) return rawKeys;
+    // Vẫn hợp lệ VN (kể cả kéo dài "rồiiii") -> giữ.
+    if (VietSyllable.isValidDisplay(display)) return null;
+    if (VietSyllable.isElongated(rawKeys: rawKeys, display: display)) return null;
+    // Khôi phục phím thô, trừ phím gõ đúp để bỏ dấu ("wworrk"). Ra đúng chữ đang hiện thì
+    // không có gì để gõ lại.
+    final keys = EnglishRestore.intendedKeys(rawKeys: rawKeys, display: display);
+    return keys.toLowerCase() == display.toLowerCase() ? null : keys;
   }
 
   /// Nhận một ký tự người dùng gõ, trả về chuỗi văn bản hiện tại của âm tiết

@@ -28,7 +28,7 @@ class VietSyllable {
     'ia', 'iê', 'iu', 'yê', 'yêu', 'iêu',
     'oa', 'oă', 'oe', 'oo', 'oi', 'ôi', 'ơi',
     'ua', 'uâ', 'uê', 'uô', 'uơ', 'ui', 'ưi', 'uy', 'ưa', 'ươ', 'ưu', 'ôô',
-    'oai', 'oay', 'oao', 'uây', 'uôi', 'ươi',
+    'oai', 'oay', 'oao', 'oeo', 'uây', 'uêu', 'uôi', 'ươi', 'ươu',
     'uya', 'uyê', 'uyu',
   };
 
@@ -38,17 +38,41 @@ class VietSyllable {
     if (s.isEmpty) return false;
     if (!s.split('').every(_isVietLetter)) return false;
 
-    var rest = s;
-    final initial = _matchPrefix(rest, _initials);
-    if (initial != null) rest = rest.substring(initial.length);
-    if (rest.isEmpty) return false; // chỉ có phụ âm
+    final initial = _matchPrefix(s, _initials) ?? '';
+    if (_isRime(s.substring(initial.length))) return true;
+    // 'i' vừa thuộc phụ âm đầu "gi" vừa là nguyên âm chính: chỉ có "gì", "gìn", "gìm",
+    // "gích" ("gift", "gist" là tiếng Anh).
+    return const {'gi', 'gin', 'gim', 'gich'}.contains(s);
+  }
 
-    var nucleus = rest;
-    final fin = _matchSuffix(rest, _finals);
-    if (fin != null) nucleus = rest.substring(0, rest.length - fin.length);
-    if (nucleus.isEmpty) return false;
+  /// Âm tiết kết bằng c/ch/p/t chỉ nhận dấu sắc hoặc nặng: "nẽt", "lèt" là "next", "left".
+  static final RegExp _wrongStopTone = RegExp(
+      r'[àằầèềìòồờùừỳảẳẩẻểỉỏổởủửỷãẵẫẽễĩõỗỡũữỹ](?:c|ch|p|t)$');
 
-    return _nuclei.contains(nucleus);
+  /// Phần sau phụ âm đầu có phải vần hợp lệ (nguyên âm + phụ âm cuối nếu có) không?
+  static bool _isRime(String rest) {
+    final fin = _matchSuffix(rest, _finals) ?? '';
+    return _nuclei.contains(rest.substring(0, rest.length - fin.length));
+  }
+
+  static final RegExp _elongatedKeys =
+      RegExp(r'(aaa|eee|ooo|ii|uu|yy)[sfrxj12345]*$');
+  static final RegExp _englishW = RegExp(r'^w([aeiouy])\1*[sfrxj12345]*$');
+
+  /// Âm tiết Việt CÓ DẤU bị kéo dài nguyên âm cuối ("rồiiii", "ơiii") không?
+  /// Phím thô (bỏ phím-thanh ở cuối) phải kết thúc bằng nguyên âm lặp: "guru" cũng hiện
+  /// "gủu" nhưng không phải kéo dài. a/e/o lặp 2 là gõ mũ ("referee") nên phải từ 3.
+  /// Chỉ gồm 'w' và một nguyên âm lặp là tiếng Anh ("Wii", "wooo").
+  static bool isElongated({required String rawKeys, required String display}) {
+    final keys = rawKeys.toLowerCase();
+    if (!_elongatedKeys.hasMatch(keys) || _englishW.hasMatch(keys)) return false;
+    final lower = display.toLowerCase();
+    if (!_hasVietnameseDiacritic(lower)) return false;
+    var s = stripTone(lower);
+    while (s.length > 1 && s[s.length - 2] == s[s.length - 1]) {
+      s = s.substring(0, s.length - 1);
+    }
+    return isValidToneless(s);
   }
 
   /// Bỏ DẤU THANH nhưng giữ mũ/móc/trăng: "tiếng" -> "tiêng".
@@ -61,7 +85,11 @@ class VietSyllable {
   }
 
   /// Chuỗi hiển thị (có dấu) có phải âm tiết tiếng Việt hợp lệ không?
-  static bool isValidDisplay(String display) => isValidToneless(stripTone(display));
+  /// Bảng bỏ dấu thanh chỉ có chữ thường: hạ chữ trước, không thì "Ở", "TIẾNG" bị coi là sai.
+  static bool isValidDisplay(String display) {
+    final lower = display.toLowerCase();
+    return !_wrongStopTone.hasMatch(lower) && isValidToneless(stripTone(lower));
+  }
 
   // ── Kiểm tra chính tả ─────────────────────────────────────────────────────
 
