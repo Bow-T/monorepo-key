@@ -1266,12 +1266,14 @@ final class EventTapController: @unchecked Sendable {
                 // KHÔNG để phím Backspace gốc đi qua rồi giả định nó xoá đúng 1 ký tự:
                 // engine có thể vừa nhảy nhiều hơn 1 ký tự hiển thị (ư=u+w, â=a+a...),
                 // nên ta NUỐT phím gốc và TỰ đồng bộ chữ đang hiện thành `rebuilt`. Nhờ vậy màn hình luôn khớp engine -> hết nuốt chữ
-                // khi gõ sai, xoá đi rồi gõ lại. `wordRawKeys` không còn khớp phần đã
-                // xoá nên bỏ luôn (macro/khôi-phục-tiếng-Anh tính lại từ phím kế tiếp).
+                // khi gõ sai, xoá đi rồi gõ lại. Core lùi đúng 1 phím thô nên `wordRawKeys`
+                // lùi theo. KHÔNG xoá sạch: lúc ngắt từ, khôi phục tiếng Anh / gõ tắt thay
+                // CẢ từ đang hiện theo các phím này, thiếu phần đầu là mất chữ
+                // ("hellp⌫o" + Space từng ra "o").
                 let shown = currentDisplay
                 committedLength = rebuilt.count
                 currentDisplay = rebuilt
-                wordRawKeys.removeAll()
+                _ = wordRawKeys.popLast()
                 queueReplacement(of: shown, with: rebuilt)
                 return nil  // nuốt phím Backspace gốc (ta đã tự đồng bộ màn hình)
             }

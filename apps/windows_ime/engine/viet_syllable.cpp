@@ -5,6 +5,9 @@
 
 #include "viet_syllable.h"
 
+#include "text_converter.h"
+
+#include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -70,7 +73,7 @@ const std::unordered_set<std::u32string>& Nuclei() {
         U"ia", U"iê", U"iu", U"yê", U"yêu", U"iêu",
         U"oa", U"oă", U"oe", U"oo", U"oi", U"ôi", U"ơi",
         U"ua", U"uâ", U"uê", U"uô", U"uơ", U"ui", U"ưi", U"uy", U"ưa", U"ươ", U"ưu", U"ôô",
-        U"oai", U"oay", U"oao", U"uây", U"uôi", U"ươi",
+        U"oai", U"oay", U"oao", U"oeo", U"uây", U"uêu", U"uôi", U"ươi", U"ươu",
         U"uya", U"uyê", U"uyu",
     };
     return s;
@@ -128,6 +131,140 @@ bool IsWordChar(char32_t c) {
     return MarkedVowels().find(c) != std::u32string::npos;
 }
 
+// Phần sau phụ âm đầu có phải vần hợp lệ (nguyên âm + phụ âm cuối nếu có) không?
+bool IsRime(const std::u32string& rest) {
+    const auto* fin = MatchSuffix(rest, Finals());
+    return Nuclei().count(rest.substr(0, rest.size() - (fin ? fin->size() : 0))) > 0;
+}
+
+// Hạ chữ hoa kể cả chữ có dấu ("Ở" -> "ở"); `Lowercase` ở trên chỉ hạ ASCII.
+std::u32string LowercaseViet(const std::u32string& s) {
+    return TextConverter::ChangeCase(s, LetterCase::AllLower);
+}
+
+// Âm tiết kết bằng c/ch/p/t chỉ nhận dấu sắc hoặc nặng: "nẽt", "lèt" là "next", "left".
+bool HasWrongStopTone(const std::u32string& lower) {
+    static const std::vector<std::u32string> stops = {U"ch", U"c", U"p", U"t"};
+    static const std::u32string wrong = U"àằầèềìòồờùừỳảẳẩẻểỉỏổởủửỷãẵẫẽễĩõỗỡũữỹ";
+    const auto* fin = MatchSuffix(lower, stops);
+    return fin && lower.size() > fin->size() &&
+           wrong.find(lower[lower.size() - fin->size() - 1]) != std::u32string::npos;
+}
+
+bool IsAsciiVowel(char32_t c) {
+    return c == U'a' || c == U'e' || c == U'i' || c == U'o' || c == U'u' || c == U'y';
+}
+
+// Âm tiết Việt CÓ DẤU bị kéo dài nguyên âm cuối ("rồiiii", "ơiii") không?
+// Phím thô (bỏ phím-thanh ở cuối) phải kết thúc bằng nguyên âm lặp: "guru" cũng hiện
+// "gủu" nhưng không phải kéo dài. a/e/o lặp 2 là gõ mũ ("referee") nên phải từ 3.
+// Chỉ gồm 'w' và một nguyên âm lặp là tiếng Anh ("Wii", "wooo").
+bool IsElongated(const std::u32string& rawKeys, const std::u32string& display) {
+    const std::u32string keys = Lowercase(rawKeys);
+    const size_t last = keys.find_last_not_of(U"sfrxj12345");
+    if (last == std::u32string::npos || !IsAsciiVowel(keys[last])) return false;
+    const char32_t vowel = keys[last];
+    const size_t before = keys.find_last_not_of(vowel, last);
+    if (before == 0 && keys[0] == U'w') return false;
+    const size_t run = before == std::u32string::npos ? last + 1 : last - before;
+    if (run < (vowel == U'a' || vowel == U'e' || vowel == U'o' ? 3u : 2u)) return false;
+
+    const std::u32string lower = LowercaseViet(display);
+    if (!HasVietnameseDiacritic(lower)) return false;
+    std::u32string s = VietSyllable::StripTone(lower);
+    while (s.size() > 1 && s[s.size() - 2] == s.back()) s.pop_back();
+    return VietSyllable::IsValidToneless(s);
+}
+
+// ── Khôi phục tiếng Anh: tách phím gõ đúp để bỏ dấu ("wworrk") khỏi chữ đôi có thật
+//    ("sorry"). Port 1:1 từ EnglishRestore.swift; ca chung: spec/restore_cases.tsv.
+
+// Từ tiếng Anh gõ thẳng thì ra âm tiết Việt hợp lệ ("if" -> "ì", "these" -> "thế"), nên
+// muốn có chúng BẮT BUỘC phải gõ đúp: đang hiện từ này là người dùng muốn nó.
+bool MustEscape(const std::u32string& word) {
+    static const std::unordered_set<std::u32string> words = {
+        U"if", U"ref", U"def", U"gif", U"chef", U"sofa",
+        U"is", U"as", U"us", U"his", U"has", U"this", U"thus", U"bus", U"gas", U"does", U"goes",
+        U"nas", U"pos", U"cos", U"sos", U"res", U"bias", U"chaos", U"toes", U"laos",
+        U"these", U"those", U"nose", U"rose", U"visa", U"lose", U"losing", U"chose", U"chosen",
+        U"dose", U"hose", U"pose", U"posing", U"music", U"basic", U"basin", U"mosaic", U"reset", U"busy",
+        U"here", U"there", U"more", U"core", U"hero", U"bore", U"boring", U"sore", U"lore", U"chore",
+        U"during", U"para", U"baron", U"tarot", U"iran",
+        U"see", U"bee", U"tree", U"lee", U"tee",
+    };
+    return words.count(word) > 0;
+}
+
+// Gõ thẳng ra âm tiết đúng luật ("Ì", "ÚA", "gí") nhưng viết như thế này thì hầu như luôn là
+// tiếng Anh. Phân biệt HOA/thường: "usa" vẫn có thể là "úa".
+bool IsEnglishAsTyped(const std::u32string& raw) {
+    static const std::unordered_set<std::u32string> words = {
+        U"If", U"IF", U"Is", U"IS", U"Of", U"OF", U"Or", U"OR", U"Us", U"US", U"OS", U"Ex", U"EX",
+        U"Air", U"AIR", U"ARM", U"USA", U"AWS", U"gifs", U"Gifs", U"GIFS",
+    };
+    return words.count(raw) > 0;
+}
+
+// Chuỗi `count` phím `key` liền nhau có thừa một phím dùng để bỏ dấu không?
+// `previous` / `next` = 0 nghĩa là đầu / cuối từ.
+bool IsEscape(char32_t key, size_t count, char32_t previous, char32_t next, bool vowel_seen) {
+    switch (key) {
+        case U'w': return count >= 2;
+        case U'x': case U'j': return count >= 2 && vowel_seen;
+        case U'd': return count == 3;
+        // Ba nguyên âm ở CUỐI từ là kéo dài ("hellooo"), không phải bỏ mũ.
+        case U'a': case U'e': case U'o': return count == 3 && next != 0;
+        case U's': case U'f': case U'r':
+            if (!vowel_seen || count < 2) return false;  // chưa có nguyên âm: phụ âm thường
+            if (count > 2) return count == 3;
+            // ss/ff/rr có thật trong tiếng Anh luôn đứng sau nguyên âm, và chỉ đứng trước
+            // một số phụ âm: "message", "offline" — khác với "tesst", "lefft", "worrk".
+            if (!IsAsciiVowel(previous)) return true;
+            if (next == 0) return key == U'r' || previous == U'y';  // "carr", "dayss"
+            if (IsAsciiVowel(next)) return false;
+            if (key == U's') return next == U't' || next == U'c' || next == U'k' || next == U'p';
+            return key == U'f' ? next == U't' : next != U'h';
+        default: return false;
+    }
+}
+
+// Phím thô đã bỏ những phím gõ đúp để bỏ dấu.
+std::u32string IntendedKeys(const std::u32string& raw, const std::u32string& display) {
+    // Có chữ số = đang gõ VNI: số lặp là số thật ("ios11"), không đoán.
+    for (char32_t c : raw) {
+        if (!IsAsciiLetter(c)) return raw;
+    }
+    const std::u32string low = Lowercase(raw);
+    // Không có phím đúp thì chữ đang hiện chỉ tình cờ trùng: "doses" hiện "does".
+    if (MustEscape(Lowercase(display)) &&
+        std::adjacent_find(low.begin(), low.end()) != low.end()) {
+        return display;
+    }
+    // Từ có chữ đôi thật mà IsEscape tưởng là gõ đúp.
+    static const std::vector<std::u32string> natural_doubles = {
+        U"passport", U"passphrase", U"passkey", U"passcode", U"passthrough",
+        U"access", U"class", U"cross", U"guesstim", U"offtop", U"offtr", U"exxon",
+        U"misspe", U"misstep", U"misstate", U"newsst", U"neww", U"vieww",
+        U"powwow", U"abyss", U"err",
+    };
+    if (MatchPrefix(low, natural_doubles)) return raw;
+    // Viết tắt không nguyên âm ("www", "wwf") giữ nguyên; riêng "ww" là cách gõ chữ "w".
+    if (low != U"ww" && low.find_first_of(U"aeiouy") == std::u32string::npos) return raw;
+
+    std::u32string out;
+    bool vowel_seen = false;
+    for (size_t i = 0; i < low.size();) {
+        size_t end = i + 1;
+        while (end < low.size() && low[end] == low[i]) ++end;
+        const bool escaped = IsEscape(low[i], end - i, i > 0 ? low[i - 1] : 0,
+                                      end < low.size() ? low[end] : 0, vowel_seen);
+        out += raw.substr(i, end - i - (escaped ? 1 : 0));
+        vowel_seen = vowel_seen || IsAsciiVowel(low[i]);
+        i = end;
+    }
+    return out;
+}
+
 }  // namespace
 
 bool VietSyllable::IsValidToneless(const std::u32string& rawSyllable) {
@@ -137,19 +274,11 @@ bool VietSyllable::IsValidToneless(const std::u32string& rawSyllable) {
         if (!IsVietLetter(ch)) return false;
     }
 
-    std::u32string rest = s;
-    if (const auto* initial = MatchPrefix(rest, Initials())) {
-        rest = rest.substr(initial->size());
-    }
-    if (rest.empty()) return false;  // chỉ có phụ âm
-
-    std::u32string nucleus = rest;
-    if (const auto* fin = MatchSuffix(rest, Finals())) {
-        nucleus = rest.substr(0, rest.size() - fin->size());
-    }
-    if (nucleus.empty()) return false;
-
-    return Nuclei().count(nucleus) > 0;
+    const auto* initial = MatchPrefix(s, Initials());
+    if (IsRime(initial ? s.substr(initial->size()) : s)) return true;
+    // 'i' vừa thuộc phụ âm đầu "gi" vừa là nguyên âm chính: chỉ có "gì", "gìn", "gìm",
+    // "gích" ("gift", "gist" là tiếng Anh).
+    return s == U"gi" || s == U"gin" || s == U"gim" || s == U"gich";
 }
 
 std::u32string VietSyllable::StripTone(const std::u32string& display) {
@@ -164,7 +293,9 @@ std::u32string VietSyllable::StripTone(const std::u32string& display) {
 }
 
 bool VietSyllable::IsValidDisplay(const std::u32string& display) {
-    return IsValidToneless(StripTone(display));
+    // Bảng bỏ dấu thanh chỉ có chữ thường: hạ chữ trước, không thì "Ở", "TIẾNG" bị coi là sai.
+    const std::u32string lower = LowercaseViet(display);
+    return !HasWrongStopTone(lower) && IsValidToneless(StripTone(lower));
 }
 
 bool VietSyllable::IsMisspelled(const std::u32string& word) {
@@ -196,8 +327,16 @@ std::optional<std::u32string> EnglishRestoreKeys(const std::u32string& rawKeys,
                                                  const std::u32string& display) {
     if (rawKeys.empty()) return std::nullopt;
     if (Lowercase(display) == Lowercase(rawKeys)) return std::nullopt;  // không biến dạng
-    if (VietSyllable::IsValidDisplay(display)) return std::nullopt;     // vẫn hợp lệ VN
-    return rawKeys;
+    if (IsEnglishAsTyped(rawKeys)) return rawKeys;
+    // Vẫn hợp lệ VN (kể cả kéo dài "rồiiii") -> giữ.
+    if (VietSyllable::IsValidDisplay(display) || IsElongated(rawKeys, display)) {
+        return std::nullopt;
+    }
+    // Khôi phục phím thô, trừ phím gõ đúp để bỏ dấu ("wworrk"). Ra đúng chữ đang hiện thì
+    // không có gì để gõ lại.
+    std::u32string keys = IntendedKeys(rawKeys, display);
+    if (Lowercase(keys) == Lowercase(display)) return std::nullopt;
+    return keys;
 }
 
 }  // namespace bowgo

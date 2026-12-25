@@ -39,7 +39,7 @@ public enum VietSyllable {
         "ia", "iê", "iu", "yê", "yêu", "iêu",
         "oa", "oă", "oe", "oo", "oi", "ôi", "ơi",
         "ua", "uâ", "uê", "uô", "uơ", "ui", "ưi", "uy", "ưa", "ươ", "ưu", "ôô",
-        "oai", "oay", "oao", "uây", "uôi", "ươi", " uya",
+        "oai", "oay", "oao", "oeo", "uây", "uêu", "uôi", "ươi", "ươu",
         "uya", "uyê", "uyu", "yêu",
         "uê", "uơ",
     ]
@@ -53,24 +53,43 @@ public enum VietSyllable {
         guard s.allSatisfy({ isVietLetter($0) }) else { return false }
 
         // Tách phụ âm đầu (khớp tham lam dài nhất).
-        var rest = Substring(s)
-        if let initial = matchPrefix(rest, in: initials) {
-            rest = rest.dropFirst(initial.count)
-        }
-        // 'gi'/'qu' có thể đã ăn 'i'/'u' — nếu sau khi cắt mà rỗng thì coi như chỉ
-        // có phụ âm (không hợp lệ — âm tiết cần nguyên âm). Bỏ qua, xử lý bên dưới.
+        guard let initial = matchPrefix(Substring(s), in: initials) else { return isRime(Substring(s)) }
+        if isRime(s.dropFirst(initial.count)) { return true }
+        // 'i' vừa thuộc phụ âm đầu "gi" vừa là nguyên âm chính: chỉ có "gì", "gìn", "gìm",
+        // "gích" ("gift", "gist" là tiếng Anh).
+        return ["gi", "gin", "gim", "gich"].contains(s)
+    }
 
-        guard !rest.isEmpty else { return false }  // chỉ có phụ âm -> không phải âm tiết
+    /// Âm tiết kết bằng c/ch/p/t chỉ nhận dấu sắc hoặc nặng: "nẽt", "lèt" là "next", "left".
+    private static func hasWrongStopTone(_ lower: String) -> Bool {
+        guard let fin = matchSuffix(Substring(lower), in: ["ch", "c", "p", "t"]),
+              let vowel = lower.dropLast(fin.count).last else { return false }
+        return "àằầèềìòồờùừỳảẳẩẻểỉỏổởủửỷãẵẫẽễĩõỗỡũữỹ".contains(vowel)
+    }
 
-        // Tách phụ âm cuối (khớp tham lam dài nhất) ở cuối.
-        var nucleus = String(rest)
-        if let fin = matchSuffix(rest, in: finals) {
-            nucleus = String(rest.dropLast(fin.count))
-        }
-        guard !nucleus.isEmpty else { return false }  // chỉ có phụ âm cuối, không nguyên âm
+    /// Phần sau phụ âm đầu có phải vần hợp lệ (nguyên âm + phụ âm cuối nếu có) không?
+    private static func isRime(_ rest: Substring) -> Bool {
+        let ending = matchSuffix(rest, in: finals) ?? ""
+        return nuclei.contains(String(rest.dropLast(ending.count)))
+    }
 
-        // Phần còn lại phải là một "vần nguyên âm" hợp lệ.
-        return nuclei.contains(nucleus)
+    /// Âm tiết Việt CÓ DẤU bị kéo dài nguyên âm cuối ("rồiiii", "ơiii") không?
+    /// Phím thô (bỏ phím-thanh ở cuối) phải kết thúc bằng nguyên âm lặp: "guru" cũng hiện
+    /// "gủu" nhưng không phải kéo dài. a/e/o lặp 2 là gõ mũ ("referee") nên phải từ 3.
+    /// Chỉ gồm 'w' và một nguyên âm lặp là tiếng Anh ("Wii", "wooo").
+    static func isElongated(rawKeys: String, display: String) -> Bool {
+        var keys = Substring(rawKeys.lowercased())
+        while let k = keys.last, "sfrxj12345".contains(k) { keys.removeLast() }
+        guard let vowel = keys.last, "aeiouy".contains(vowel),
+              keys.reversed().prefix(while: { $0 == vowel }).count >= ("aeo".contains(vowel) ? 3 : 2)
+        else { return false }
+        if keys.first == "w", keys.dropFirst().allSatisfy({ $0 == vowel }) { return false }
+
+        let lower = display.lowercased()
+        guard hasVietnameseDiacritic(lower) else { return false }
+        var s = stripTone(lower)
+        while let last = s.last, s.dropLast().last == last { s.removeLast() }
+        return isValidToneless(s)
     }
 
     /// Chuẩn hoá một chuỗi HIỂN THỊ tiếng Việt (có dấu thanh) về dạng toneless để
@@ -85,7 +104,9 @@ public enum VietSyllable {
 
     /// Một chuỗi HIỂN THỊ (có dấu) có phải âm tiết tiếng Việt hợp lệ không?
     public static func isValidDisplay(_ display: String) -> Bool {
-        isValidToneless(stripTone(display))
+        // Bảng bỏ dấu thanh chỉ có chữ thường: hạ chữ trước, không thì "Ở", "TIẾNG" bị coi là sai.
+        let lower = display.lowercased().precomposedStringWithCanonicalMapping
+        return !hasWrongStopTone(lower) && isValidToneless(stripTone(lower))
     }
 
     // MARK: - Kiểm tra chính tả (spell-check)

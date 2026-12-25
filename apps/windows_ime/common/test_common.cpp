@@ -207,13 +207,20 @@ int main() {
         // Từ không phải keyword -> pass.
         Type(c, "vx");
         Check(!c.WordBreakNeedsEdit(BreakKey::Space), "vx không phải macro");
+        c.HandleWordBreak(BreakKey::Space);
 
-        // Backspace giữa chừng làm mất khớp macro (word_raw_keys bị bỏ).
-        Type(c, "vn");
+        // Sau Backspace, macro khớp theo CẢ từ đang hiện chứ không theo mấy phím gõ sau
+        // Backspace: khớp nhầm phần đuôi là xoá luôn phần đầu từ.
+        Type(c, "vm");
         c.HandleBackspace();
         Type(c, "n");
-        Check(!c.WordBreakNeedsEdit(BreakKey::Space),
-              "sau backspace không còn khớp macro");
+        Check(c.WordBreakNeedsEdit(BreakKey::Space), "sửa thành 'vn' -> khớp macro");
+        c.HandleWordBreak(BreakKey::Space);
+        Type(c, "abc");
+        c.HandleBackspace();
+        Type(c, "vn");
+        Check(!c.WordBreakNeedsEdit(BreakKey::Space), "'abvn' không phải macro 'vn'");
+        c.HandleWordBreak(BreakKey::Space);
 
         // macroEnabled=false -> không bung dù có định nghĩa.
         cfg.macro_enabled = false;
@@ -244,6 +251,46 @@ int main() {
         Type(c, "test");
         Check(!c.WordBreakNeedsEdit(BreakKey::Space), "test ascii -> giữ");
         c.HandleWordBreak(BreakKey::Space);
+
+        // Bàn phím có phím chữ ngoài ASCII: Backspace xoá 'ü' chứ không phải 'd'.
+        Type(c, "word");
+        c.HandleChar(U'ü');
+        c.HandleBackspace();
+        if (c.WordBreakNeedsEdit(BreakKey::Space)) {
+            CheckStr(c.HandleWordBreak(BreakKey::Space).text, U"word ", "word + ü + ⌫");
+        } else {
+            Check(false, "word + ü + ⌫: phải khôi phục 'word'");
+        }
+
+        // Gõ sai, Backspace, gõ tiếp ('<' = Backspace): Space không được làm mất phần
+        // đầu từ. Bật cả tự sửa lỗi để chạy đúng thứ tự như người dùng.
+        cfg.auto_correct = true;
+        c.Apply(cfg);
+        auto screen_after = [&c](const char* keys) {
+            std::u32string screen;
+            auto apply = [&screen](const KeyAction& act, char32_t natural) {
+                if (act.kind == KeyAction::Kind::Replace) {
+                    screen.resize(screen.size() - act.backspaces);
+                    screen += act.text;
+                } else {
+                    screen.push_back(natural);
+                }
+            };
+            for (const char* p = keys; *p; ++p) {
+                apply(*p == '<' ? c.HandleBackspace() : c.HandleChar(*p), *p);
+            }
+            apply(c.HandleWordBreak(BreakKey::Space), U' ');
+            return screen;
+        };
+        CheckStr(screen_after("hellp<o"), U"hello ", "hellp⌫o");
+        CheckStr(screen_after("terminak<l"), U"terminal ", "terminak⌫l");
+        CheckStr(screen_after("worj<k"), U"work ", "worj⌫k");
+        CheckStr(screen_after("tieengs<"), U"tiêng ", "tieengs⌫");
+        CheckStr(screen_after("logwworrd"), U"logword ", "logwworrd");
+        CheckStr(screen_after("roofiiii"), U"rồiiii ", "roofiiii");
+        CheckStr(screen_after("gif"), U"gì ", "gif");
+        CheckStr(screen_after("ruwowuj"), U"rượu ", "ruwowuj");
+        CheckStr(screen_after("Owr"), U"Ở ", "Owr");
     }
 
     // ── ime_controller: tự sửa lỗi gõ nhanh (cặp người dùng) ─────────────────

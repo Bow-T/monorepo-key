@@ -133,7 +133,8 @@ Tính năng engine đã có:
 - **Gõ tắt / Macro**: `vn`→Việt Nam; nội dung tĩnh + động (ngày/giờ/đếm/ngẫu nhiên)
 - **Công cụ chuyển mã**: bỏ dấu, hoa/thường (4 kiểu), NFC↔NFD, TCVN3/VNI-Windows
 - **Tự khôi phục tiếng Anh** (heuristic, không từ điển): từ biến dạng & không hợp
-  lệ tiếng Việt → trả phím thô (vd "terminäl"→"terminal")
+  lệ tiếng Việt → trả phím thô (vd "terminäl"→"terminal"). Phím gõ đúp để bỏ dấu không bị
+  trả lại ("wworrk" giữ "work"); ca chuẩn ở `packages/viet_engine/spec/restore_cases.tsv`
 - **Tự sửa lỗi gõ nhanh**: khi chốt từ, dời dấu thanh đặt sai vị trí + tra từ điển
   tĩnh lỗi phổ biến (vd "giừo"→"giờ", "nhièu"→"nhiều"). Tắt mặc định.
 - **Kiểm tra chính tả** tiếng Việt theo luật âm tiết (gạch chân từ sai)

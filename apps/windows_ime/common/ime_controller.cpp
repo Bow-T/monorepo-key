@@ -64,8 +64,9 @@ void ImeController::ResetSyllable() {
 }
 
 KeyAction ImeController::HandleChar(char32_t ch) {
-    // Ghi phím thô của từ (cho macro + khôi phục tiếng Anh). Chỉ chữ/số ASCII.
-    if ((macro_store_ || auto_restore_english_) && IsAsciiAlnum(ch)) {
+    // Ghi phím thô của từ (cho macro + khôi phục tiếng Anh). Chữ ngoài ASCII ('ü') cũng
+    // ghi: core giữ nó như một phím, thiếu thì Backspace lùi lệch nhau.
+    if ((macro_store_ || auto_restore_english_) && (IsAsciiAlnum(ch) || ch > 0x7F)) {
         word_raw_keys_.push_back(ch);
     }
 
@@ -88,12 +89,13 @@ KeyAction ImeController::HandleChar(char32_t ch) {
 KeyAction ImeController::HandleBackspace() {
     auto rebuilt = engine_.Backspace();
     if (rebuilt.has_value()) {
-        // Nuốt Backspace gốc, tự đồng bộ màn hình = engine. `word_raw_keys_`
-        // không còn khớp phần đã xoá -> bỏ (macro/khôi-phục tính lại từ phím kế).
+        // Nuốt Backspace gốc, tự đồng bộ màn hình = engine. Core lùi đúng 1 phím thô nên
+        // `word_raw_keys_` lùi theo; xoá sạch thì lúc ngắt từ, macro / khôi phục tiếng Anh
+        // thay CẢ từ đang hiện bằng mấy phím gõ sau Backspace -> mất phần đầu từ.
         int backspaces = committed_length_;
         committed_length_ = static_cast<int>(rebuilt->size());
         current_display_ = *rebuilt;
-        word_raw_keys_.clear();
+        if (!word_raw_keys_.empty()) word_raw_keys_.pop_back();
         return KeyAction::MakeReplace(backspaces, std::move(*rebuilt));
     }
     // Engine rỗng -> Backspace bình thường.
