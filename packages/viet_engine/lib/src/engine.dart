@@ -405,19 +405,27 @@ class VietEngine {
   _DiacriticResult? _applyHornToNucleus({required bool allowBreve}) {
     final range = _vowelNucleusRange();
     if (range == null) return null;
-    final vStart = range.$1;
+    var vStart = range.$1;
     final vEnd = range.$2;
     final letters = _syllable.letters;
 
-    // Cụm 2+ nguyên âm bắt đầu bằng "uo"/"ua" -> luật ươ/ưa riêng.
+    // BỎ 'u' sau 'q' (và 'i' sau 'g') — bán phụ âm của phụ âm đầu.
+    if (vStart >= 1) {
+      final semivowel = letters[vStart].base.toLowerCase();
+      final prev = letters[vStart - 1].base.toLowerCase();
+      if ((semivowel == 'u' && prev == 'q') ||
+          (semivowel == 'i' && prev == 'g')) {
+        vStart++;
+      }
+    }
+
+    // Cụm 2+ nguyên âm bắt đầu bằng "uo"/"ua"/"uu" -> luật ươ/ưa/ưu riêng.
     if (vEnd - vStart >= 1) {
       final a = letters[vStart].base.toLowerCase();
       final b = letters[vStart + 1].base.toLowerCase();
-      final isPartOfQu =
-          vStart >= 1 && letters[vStart - 1].base.toLowerCase() == 'q';
 
       // "uo" -> "ươ": móc CẢ HAI nguyên âm.
-      if (a == 'u' && b == 'o' && !isPartOfQu) {
+      if (a == 'u' && b == 'o') {
         // "thuo": LUÔN móc 'o', và móc THÊM 'u' nếu có phụ âm cuối sau cụm
         // (thương). Không có phụ âm cuối thì chỉ móc 'o' (thuở).
         final isThuo = vStart >= 2 &&
@@ -446,8 +454,17 @@ class VietEngine {
         return _DiacriticResult.applied;
       }
 
-      // "ua" -> "ưa": chỉ móc 'u'.
-      if (a == 'u' && b == 'a' && !isPartOfQu) {
+      // "ua" / "uu" -> "ưa" / "ưu": chỉ móc 'u' đầu. "uu" dài hơn là kéo dài nguyên âm;
+      // "ưu" mà phím ngay trước (bỏ qua phím-thanh) là 'u' thì móc nốt chữ 'u' đó
+      // ("uwuw" -> "ưư"); "ưư" thì gỡ chữ sau.
+      final prevKey = _rawKeys.reversed
+          .skip(1)
+          .map((k) => k.toLowerCase())
+          .firstWhere((k) => !'sfrxjz012345'.contains(k), orElse: () => '');
+      final secondU = letters[vStart + 1].mark == Mark.horn ||
+          (letters[vStart].mark == Mark.horn && prevKey == 'u');
+      if (a == 'u' &&
+          (b == 'a' || (b == 'u' && vEnd == vStart + 1 && !secondU))) {
         if (letters[vStart].mark == Mark.horn) {
           letters[vStart].mark = Mark.none;
           return _DiacriticResult.cancelled;
@@ -458,18 +475,7 @@ class VietEngine {
     }
 
     // Một nguyên âm trong cụm nhận móc/trăng: ưu tiên nguyên âm hợp GẦN CUỐI cụm.
-    // BỎ 'u' sau 'q' (và 'i' sau 'g') — bán phụ âm của phụ âm đầu.
-    var targetStart = vStart;
-    if (vStart >= 1) {
-      final semivowel = letters[vStart].base.toLowerCase();
-      final prev = letters[vStart - 1].base.toLowerCase();
-      if ((semivowel == 'u' && prev == 'q') ||
-          (semivowel == 'i' && prev == 'g')) {
-        targetStart = vStart + 1;
-      }
-    }
-    if (targetStart > vEnd) return null;
-    final target = _hornBreveTargetIndex(targetStart, vEnd, allowBreve);
+    final target = _hornBreveTargetIndex(vStart, vEnd, allowBreve);
     if (target == null) return null;
     switch (letters[target].base.toLowerCase()) {
       case 'a':

@@ -41,8 +41,8 @@ class VietSyllable {
     final initial = _matchPrefix(s, _initials) ?? '';
     if (_isRime(s.substring(initial.length))) return true;
     // 'i' vừa thuộc phụ âm đầu "gi" vừa là nguyên âm chính: chỉ có "gì", "gìn", "gìm",
-    // "gích" ("gift", "gist" là tiếng Anh).
-    return const {'gi', 'gin', 'gim', 'gich'}.contains(s);
+    // "gích" ("gift", "gist" là tiếng Anh). Tương tự 'u' của "qu" trong "quýu".
+    return const {'gi', 'gin', 'gim', 'gich', 'quyu'}.contains(s);
   }
 
   /// Âm tiết kết bằng c/ch/p/t chỉ nhận dấu sắc hoặc nặng: "nẽt", "lèt" là "next", "left".
