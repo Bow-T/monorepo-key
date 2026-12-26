@@ -22,15 +22,36 @@ struct KeycodeOnlyAppTests {
                    "com.philandro.anydesk", "com.teamviewer.TeamViewer",
                    "com.carriez.rustdesk", "tv.parsec.www", "com.p5sys.jump.mac.viewer",
                    "com.edovia.screens5.mac", "com.realvnc.vncviewer",
-                   "com.citrix.receiver.nomas", "com.vmware.horizon"] {
+                   "com.citrix.receiver.nomas", "com.vmware.horizon",
+                   "com.deskin.client", "com.youqu.todesk.mac",
+                   "com.carriez.RustDesk", "com.nomachine.nxdock",
+                   "com.splashtop.stb.macosx", "com.omnissa.horizon.client.mac",
+                   "com.amazon.workspaces", "com.moonlight-stream.Moonlight",
+                   "com.genymobile.player", "com.now.gg.BlueStacks"] {
             #expect(EventTapController.passesKeysThrough(id), "\(id)")
         }
+    }
+
+    @Test("Android emulator / QEMU chạy trần, không có bundle id: nhận ra bằng tên file chạy")
+    func bareExecutablesPassThrough() {
+        for name in ["qemu-system-aarch64", "qemu-system-x86_64", "DeskIn_Service"] {
+            let id = EventTapController.appID(bundleID: nil, executable: name)
+            #expect(id.map(EventTapController.passesKeysThrough) == true, "\(name)")
+        }
+    }
+
+    @Test("Có bundle id thì dùng bundle id, không nhìn tên file chạy")
+    func bundleIDWins() {
+        #expect(EventTapController.appID(bundleID: "com.apple.TextEdit",
+                                         executable: "qemu-system-aarch64") == "com.apple.TextEdit")
+        #expect(EventTapController.appID(bundleID: nil, executable: nil) == nil)
     }
 
     @Test("App thường vẫn được gõ thay")
     func othersStillTyped() {
         for id in ["com.apple.TextEdit", "com.google.Chrome", "com.microsoft.VSCode",
-                   "com.microsoft.Word", "com.apple.Terminal", ""] {
+                   "com.microsoft.Word", "com.apple.Terminal", "com.google.android.studio",
+                   "node", ""] {
             #expect(!EventTapController.passesKeysThrough(id), "\(id)")
         }
     }
