@@ -282,10 +282,22 @@ final class EventTapController: @unchecked Sendable {
     /// gõ thay (gửi với keyCode 0 = phím A) đều thành "a" (gõ "as" hay bung tự sửa khi
     /// nhấn Space đều ra "aaa"). Gõ từng ký tự chậm lại cũng không cứu: ký tự có dấu
     /// không có mã phím nào để gửi. Nên ở đây bộ gõ NHẢ TAY: phím đi nguyên bản, tiếng
-    /// Việt gõ bằng bộ gõ của chính máy ảo / máy ở xa. Khớp theo TIỀN TỐ bundle id để
-    /// bắt mọi biến thể phiên bản.
-    static func passesKeysThrough(_ bundleID: String) -> Bool {
-        keycodeOnlyAppPrefixes.contains { bundleID.hasPrefix($0) }
+    /// Việt gõ bằng bộ gõ của chính máy ảo / máy ở xa. Khớp theo TIỀN TỐ định danh
+    /// (xem `appID`) để bắt mọi biến thể phiên bản, không phân biệt hoa/thường
+    /// (RustDesk có bản "com.carriez.RustDesk" lẫn "com.carriez.rustdesk").
+    static func passesKeysThrough(_ appID: String) -> Bool {
+        let id = appID.lowercased()
+        return keycodeOnlyAppPrefixes.contains { id.hasPrefix($0) }
+    }
+
+    /// Định danh app đang focus: bundle id, không có thì tên file chạy. Android emulator
+    /// là file chạy trần (`qemu-system-aarch64`), macOS không cho bundle id nào.
+    static func appID(bundleID: String?, executable: String?) -> String? {
+        bundleID ?? executable
+    }
+
+    private static func appID(of app: NSRunningApplication?) -> String? {
+        appID(bundleID: app?.bundleIdentifier, executable: app?.executableURL?.lastPathComponent)
     }
 
     private static let keycodeOnlyAppPrefixes = [
@@ -297,6 +309,9 @@ final class EventTapController: @unchecked Sendable {
         "com.osy.UTM",                 // UTM (bản ngoài App Store)
         "org.virtualbox.",             // VirtualBox
         "codes.rambo.VirtualBuddy",    // VirtualBuddy
+        "qemu-system-",                // Android emulator, QEMU (tên file chạy)
+        "com.genymobile.",             // Genymotion
+        "com.now.gg.BlueStacks",       // BlueStacks
         // Điều khiển máy từ xa
         "com.microsoft.rdc.",          // Microsoft Remote Desktop / Windows App
         "com.apple.ScreenSharing",     // Chia sẻ màn hình của macOS
@@ -310,7 +325,15 @@ final class EventTapController: @unchecked Sendable {
         "com.realvnc.",                // RealVNC Viewer
         "com.citrix.receiver",         // Citrix Workspace
         "com.vmware.horizon",          // VMware Horizon Client
-    ]
+        "com.omnissa.horizon",         // Horizon Client (tên mới của VMware Horizon)
+        "com.deskin.",                 // DeskIn
+        "DeskIn_",                     // DeskIn: tiến trình phụ (tên file chạy)
+        "com.youqu.todesk.",           // ToDesk (cùng lõi với DeskIn)
+        "com.nomachine.",              // NoMachine
+        "com.splashtop.",              // Splashtop
+        "com.amazon.workspaces",       // Amazon WorkSpaces
+        "com.moonlight-stream.",       // Moonlight
+    ].map { $0.lowercased() }
 
     private static let browserBundleIDs: Set<String> = [
         "com.apple.Safari",
@@ -560,7 +583,7 @@ final class EventTapController: @unchecked Sendable {
     /// query trong callback tap.
     private func startFrontAppTracking() {
         guard frontAppObserver == nil else { return }
-        frontAppBox.bundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        frontAppBox.bundleID = Self.appID(of: NSWorkspace.shared.frontmostApplication)
         let box = frontAppBox   // capture box (Sendable), KHÔNG capture self.
         frontAppObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
@@ -568,7 +591,7 @@ final class EventTapController: @unchecked Sendable {
             queue: .main
         ) { [weak self] note in
             let app = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)
-            box.bundleID = app?.bundleIdentifier
+            box.bundleID = Self.appID(of: app)
             // Đổi app -> ô focus chắc chắn khác: làm mới ngay cho kịp phím đầu tiên.
             self?.addressBarFlag.refresh()
         }
@@ -818,6 +841,7 @@ final class EventTapController: @unchecked Sendable {
         committedLength = 0
         wordRawKeys.removeAll()
         currentDisplay = ""
+        textInjectorPID = 0
     }
 
     /// Tap vừa bị macOS tắt: phím gõ trong lúc đó đi thẳng vào app mà ta không thấy, nên
@@ -1243,6 +1267,18 @@ final class EventTapController: @unchecked Sendable {
             return Unmanaged.passUnretained(event)
         }
 
+        // CHỮ DO APP KHÁC BƠM VÀO (máy này đang bị điều khiển từ xa, công cụ tự gõ): chữ
+        // nằm trong chuỗi Unicode, mã phím 0 chỉ để lấp chỗ. Dịch theo mã phím thì dấu
+        // cách, "ế"… đều thành "a" và chữ thật bị nuốt -> cho đi nguyên bản.
+        if isInjectedText(event) {
+            resetSyllable()
+            textInjectorPID = event.getIntegerValueField(.eventSourceUnixProcessID)
+            emojiMatcher.reset()
+            expansionUndo.disarm()
+            return Unmanaged.passUnretained(event)
+        }
+        textInjectorPID = 0   // phím thật -> hết dòng chữ bơm
+
         let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
 
         // UNDO BUNG: nếu vừa bung gõ tắt/emoji/tự-sửa và phím này là Backspace -> khôi
@@ -1355,8 +1391,7 @@ final class EventTapController: @unchecked Sendable {
         let capsOn = flags.contains(.maskAlphaShift)
         let isLetterKey = KeyCodeMap.character(for: keyCode, shift: false)?.isLetter ?? false
         let shift = isLetterKey ? (shiftDown != capsOn) : shiftDown
-        guard let ch = layout.character(for: keyCode, shift: shift)
-                ?? KeyCodeMap.character(for: keyCode, shift: shift) else {
+        guard let ch = character(for: keyCode, shift: shift) else {
             // Phím ta không xử lý -> chốt từ, cho đi qua.
             resetSyllable()
             emojiMatcher.reset()
@@ -1430,6 +1465,42 @@ final class EventTapController: @unchecked Sendable {
         queueReplacement(of: shown, with: rendered)
         // Trả nil = "nuốt" phím gốc, không cho hệ thống nhận ký tự thô.
         return nil
+    }
+
+    /// Dịch mã phím theo layout thật, lùi về bảng tĩnh QWERTY nếu không dịch được.
+    private func character(for keyCode: Int64, shift: Bool) -> Character? {
+        layout.character(for: keyCode, shift: shift)
+            ?? KeyCodeMap.character(for: keyCode, shift: shift)
+    }
+
+    /// Tiến trình vừa bơm chữ vào (0 = không có). `resetSyllable` xoá nó, nên click,
+    /// phím tắt, tắt/bật bộ gõ… đều kết thúc dòng chữ bơm.
+    private var textInjectorPID: Int64 = 0
+
+    /// Mã phím 0 nhưng chuỗi kèm theo KHÔNG phải chữ của phím đó trên layout hiện hành
+    /// (phím A thật luôn mang "a"/"A", AZERTY mang "q"/"Q"). Riêng chữ "a" bơm vào trông
+    /// y hệt phím A: coi là chữ khi CÙNG tiến trình vừa bơm chữ khác ngay trước đó, nếu
+    /// không "Isaac" thành "Isâc".
+    private func isInjectedText(_ event: CGEvent) -> Bool {
+        guard event.getIntegerValueField(.keyboardEventKeycode) == 0 else { return false }
+        let pid = event.getIntegerValueField(.eventSourceUnixProcessID)
+        return (pid != 0 && pid == textInjectorPID) || !carriesTextOfKeyZero(event)
+    }
+
+    private func carriesTextOfKeyZero(_ event: CGEvent) -> Bool {
+        var units = [UniChar](repeating: 0, count: 4)
+        var length = 0
+        event.keyboardGetUnicodeString(maxStringLength: units.count,
+                                       actualStringLength: &length, unicodeString: &units)
+        guard length > 0 else { return true }
+        let text = String(utf16CodeUnits: units, count: min(length, units.count))
+        // Không Shift/CapsLock mà mang "A" hoa thì không phải phím thật.
+        if event.flags.isDisjoint(with: [.maskShift, .maskAlphaShift]) {
+            return character(for: 0, shift: false).map(String.init) == text
+        }
+        return [false, true].contains {
+            character(for: 0, shift: $0)?.lowercased() == text.lowercased()
+        }
     }
 
     private func toggleEnabledState() {
